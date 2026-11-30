@@ -1,0 +1,26 @@
+﻿@page
+@model Disable2faModel
+@{
+    ViewData["Title"] = "Desactivar la autenticación en dos pasos (2FA)";
+    ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
+}
+
+<partial name="_StatusMessage" for="StatusMessage" />
+<h3>@ViewData["Title"]</h3>
+
+<div class="alert alert-warning" role="alert">
+    <p>
+        <i class="bi bi-exclamation-triangle"></i>
+        <strong>Esta acción solo desactiva la autenticación en dos pasos.</strong>
+    </p>
+    <p class="mb-0">
+        Desactivarla no cambia las claves de tu aplicación de autenticación. Si deseas cambiar la clave
+        de tu aplicación de autenticación, debes <a asp-page="./ResetAuthenticator">restablecer tus claves de autenticación.</a>
+    </p>
+</div>
+
+<div>
+    <form method="post">
+        <button class="btn btn-danger" type="submit">Desactivar 2FA</button>
+    </form>
+</div>

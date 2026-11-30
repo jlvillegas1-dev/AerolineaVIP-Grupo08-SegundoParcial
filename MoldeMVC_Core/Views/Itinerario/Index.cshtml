@@ -1,0 +1,104 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Itinerario>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Itinerarios";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Itinerarios</h1>
+            <p class="crud-subtitulo">Itinerarios aprobados de la aerolínea</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nuevo itinerario</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Referencia) *@
+                        @* </th> *@
+                        @* <th> *@
+                            @* @Html.DisplayNameFor(model => model.Nombre) *@
+                            @Html.DisplayNameFor(model => model.referencia)
+                        </th>
+                        <th>
+                            @Html.DisplayNameFor(model => model.nombre)
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.EstadoItinerarioCodigoNavigation) *@
+                            Estado
+                        </th>
+                        <th>
+                            Tramos
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.Referencia) *@
+                            @* </td> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Nombre) *@
+                                @Html.DisplayFor(modelItem => item.referencia)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.nombre)
+                            </td>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.EstadoItinerarioCodigoNavigation.Codigo) *@
+                                @* @Html.DisplayFor(modelItem => item.EstadoItinerarioCodigoNavigation.Descripcion) *@
+                                @Html.DisplayFor(modelItem => item.estado)
+                            </td>
+                            <td>
+                                @item.NumeroTramos
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Actualizar"))
+                                {
+                                    @* <a asp-action="Edit" asp-route-id="@item.ItinerarioId" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span> *@
+                                @* } *@
+                                @* <a asp-action="Details" asp-route-id="@item.ItinerarioId" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a> *@
+                                    <a asp-action="Edit" asp-route-id="@item._id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@item._id" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Eliminar"))
+                                {
+                                    @* <span> | </span> <a asp-action="Delete" asp-route-id="@item.ItinerarioId" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a> *@
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@item._id" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No hay itinerarios registrados.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,98 @@
+﻿@page
+@model LoginModel
+
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-person-circle"></i></div>
+            <h3 class="fw-bold mb-1">Iniciar sesión</h3>
+            <p>Accede a tu cuenta de Aerolínea VIP</p>
+        </div>
+        <div class="card-body p-4">
+            <section>
+                <form id="account" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+                    @* Nuevo campo para el usuario *@
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="usuario" />
+                        <label asp-for="Input.UserName">Usuario</label>
+                        <span asp-validation-for="Input.UserName" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Tu contraseña" />
+                        <label asp-for="Input.Password" class="form-label">Contraseña</label>
+                        <span asp-validation-for="Input.Password" class="text-danger"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="chkVerContrasena" onclick="verContrasena()" />
+                            <label class="form-check-label" for="chkVerContrasena">Mostrar contraseña</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            <label asp-for="Input.RememberMe" class="form-check-label">Recordarme</label>
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button id="login-submit" type="submit" class="btn btn-lg btn-dorado rounded-pill">Iniciar sesión</button>
+                    </div>
+                    <div class="text-center mt-3">
+                        <p class="mb-1">
+                            <a id="forgot-password" asp-page="./ForgotPassword">¿Olvidaste tu contraseña? Recuperar acceso</a>
+                        </p>
+                        <p class="mb-1">
+                            <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">¿No tienes cuenta? Regístrate</a>
+                        </p>
+                        <p class="mb-0">
+                            <a id="resend-confirmation" asp-page="./ResendEmailConfirmation">Reenviar correo de confirmación</a>
+                        </p>
+                    </div>
+                </form>
+            </section>
+
+            @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+            {
+                <section>
+                    <hr />
+                    <p class="text-center text-muted mb-2">O inicia sesión con</p>
+                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                        <div class="d-grid gap-2">
+                            @foreach (var provider in Model.ExternalLogins!)
+                            {
+                                <button type="submit" class="btn btn-outline-dark rounded-pill" name="provider" value="@provider.Name" title="Iniciar sesión con tu cuenta de @provider.DisplayName"><i class="bi bi-@provider.Name.ToLower()"></i> @provider.DisplayName</button>
+                            }
+                        </div>
+                    </form>
+                </section>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function verContrasena() {
+            var tipo = document.getElementById("chkVerContrasena").checked ? "text" : "password";
+            document.getElementById("Input_Password").type = tipo;
+        }
+
+        $("#account").on("submit", function () {
+            if (typeof $(this).valid !== "function" || $(this).valid()) {
+                $("#login-submit").prop("disabled", true).text("Verificando…");
+            }
+        });
+    </script>
+}

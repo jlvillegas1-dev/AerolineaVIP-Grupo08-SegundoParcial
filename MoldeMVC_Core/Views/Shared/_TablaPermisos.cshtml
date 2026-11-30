@@ -1,0 +1,55 @@
+﻿@{
+    var permisosActivos = ViewBag.PermisosActivos as List<string> ?? new List<string>();
+    var modulos = new[]
+    {
+        new { Clave = "Aeronaves", Nombre = "Aeronaves" },
+        new { Clave = "Aeropuertos", Nombre = "Aeropuertos" },
+        new { Clave = "Rutas", Nombre = "Rutas" },
+        new { Clave = "Frecuencias", Nombre = "Frecuencias" },
+        new { Clave = "Vuelos", Nombre = "Vuelos" },
+        new { Clave = "Itinerarios", Nombre = "Itinerarios" },
+        new { Clave = "Tramos", Nombre = "Tramos de Itinerario" },
+        new { Clave = "Pasajeros", Nombre = "Pasajeros" },
+        new { Clave = "Reservas", Nombre = "Reservas" }
+    };
+    var acciones = new[] { "Ver", "Crear", "Actualizar", "Eliminar" };
+}
+
+<table class="table align-middle text-center">
+    <thead class="table-light">
+        <tr>
+            <th class="text-start ps-3">Módulo</th>
+            @* <th>&#128065; Ver</th>
+            <th>+ Crear</th>
+            <th>&#9998; Actualizar</th>
+            <th>&#128465; Eliminar</th> *@
+            <th><i class="bi bi-eye"></i> Ver</th>
+            <th><i class="bi bi-plus-circle"></i> Crear</th>
+            <th><i class="bi bi-pencil-square"></i> Actualizar</th>
+            <th><i class="bi bi-trash3"></i> Eliminar</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var mod in modulos)
+        {
+            <tr>
+                <td class="text-start ps-3 fw-semibold">@mod.Nombre</td>
+                @foreach (var accion in acciones)
+                {
+                    string valorPermiso = $"{mod.Clave}.{accion}";
+                    bool estaActivo = permisosActivos.Contains(valorPermiso);
+                    <td>
+                        <div class="form-check form-switch d-inline-block">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   role="switch"
+                                   name="permisosSeleccionados"
+                                   value="@valorPermiso"
+                            @(estaActivo ? "checked" : "") />
+                        </div>
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>

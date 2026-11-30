@@ -1,0 +1,42 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityRole
+
+@{
+    ViewData["Title"] = "Editar Rol";
+    bool protegido = ViewBag.Protegido == true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4 d-flex justify-content-center">
+    <div class="card shadow-sm rounded-4 p-4" style="max-width: 900px; width: 100%;">
+        <h3 class="fw-bold text-center mb-4">Editar Rol</h3>
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Nombre del Rol</label>
+                @if (protegido)
+                {
+                    <input type="text" name="roleName" value="@Model.Name" class="form-control" required readonly />
+                }
+                else
+                {
+                    <input type="text" name="roleName" value="@Model.Name" class="form-control" required />
+                }
+                @if (protegido)
+                {
+                    <div class="form-text">Rol del sistema: el nombre no se puede cambiar, solo sus permisos.</div>
+                }
+            </div>
+            <label class="form-label fw-semibold">Permisos del Rol</label>
+            <partial name="_TablaPermisos" />
+            <div class="d-flex justify-content-between mt-4">
+                <a asp-action="Index" class="btn btn-secondary rounded-pill px-4">Volver</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">Actualizar</button>
+            </div>
+        </form>
+    </div>
+</div>

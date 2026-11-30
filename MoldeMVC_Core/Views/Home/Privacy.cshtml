@@ -1,0 +1,38 @@
+﻿@{
+    ViewData["Title"] = "Política de privacidad";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/informacion.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <div class="info-encabezado">
+        <h2 class="fw-bold">Política de privacidad</h2>
+        <p class="lead">Cómo protegemos la información de nuestros usuarios y pasajeros.</p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-person-vcard"></i></div>
+                <h5>Datos de tu cuenta</h5>
+                <p class="text-muted mb-0">Usamos tu usuario, correo y contraseña únicamente para identificarte y darte acceso a las funciones de tu rol.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-airplane"></i></div>
+                <h5>Datos de tus viajes</h5>
+                <p class="text-muted mb-0">La información de pasajeros, reservas y compras se utiliza solo para gestionar tus vuelos.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-shield-lock"></i></div>
+                <h5>Acceso protegido</h5>
+                <p class="text-muted mb-0">Cada usuario solo puede ver y modificar la información que le permiten su rol y sus permisos.</p>
+            </div>
+        </div>
+    </div>
+</div>

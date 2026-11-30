@@ -1,0 +1,40 @@
+﻿@page
+@model LoginWithRecoveryCodeModel
+@{
+    ViewData["Title"] = "Verificación con código de recuperación";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-key"></i></div>
+            <h3 class="fw-bold mb-1">Código de recuperación</h3>
+            <p>Ingresa uno de tus códigos de recuperación</p>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted">
+                Solicitaste iniciar sesión con un código de recuperación. Este inicio de sesión no se recordará hasta que ingreses
+                un código de tu aplicación de autenticación o desactives la autenticación en dos pasos y vuelvas a iniciar sesión.
+            </p>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.RecoveryCode" class="form-control" autocomplete="off" placeholder="Código de recuperación" />
+                    <label asp-for="Input.RecoveryCode" class="form-label"></label>
+                    <span asp-validation-for="Input.RecoveryCode" class="text-danger"></span>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-lg btn-dorado rounded-pill">Iniciar sesión</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

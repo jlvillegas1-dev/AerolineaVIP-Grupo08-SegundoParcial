@@ -1,0 +1,242 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Aerolínea VIP</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MoldeMVC_Core.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-xl navbar-toggleable-xl navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-airplane-engines-fill"></i> Aerolínea VIP</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mostrar menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-xl-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @* 1. Superusuario: Gestión de Roles y Gestión de Permisos *@
+                            @if (User.IsInRole("Superusuario") || User.Identity?.Name == "Superusuario")
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark fw-bold" asp-area="" asp-controller="Roles" asp-action="Index">
+                                        Gestión de Roles y Permisos
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark fw-bold" asp-area="" asp-controller="Usuarios" asp-action="Index">
+                                        Gestión de Usuarios
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Vuelos">
+                                        Vuelos e itinerarios
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Aeronaves">
+                                        Aeronaves
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Gestion">
+                                        Usuarios, pasajeros y reservas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Reportes">
+                                        Reportes
+                                    </a>
+                                </li>
+                                <partial name="_MenuMantenimiento" />
+                            }
+                            @* 2. Administrador: Gestión de Usuarios y Asignación de Roles *@
+                            else if (User.IsInRole("Administrador") || User.Identity?.Name == "Administrador")
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark fw-bold" asp-area="" asp-controller="Usuarios" asp-action="Index">
+                                        Gestión de Usuarios y roles
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Vuelos">
+                                        Vuelos e itinerarios
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Aeronaves">
+                                        Aeronaves
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Gestion">
+                                        Usuarios, pasajeros y reservas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Reportes">
+                                        Reportes
+                                    </a>
+                                </li>
+                                <partial name="_MenuMantenimiento" />
+                            }
+                            else if (User.IsInRole("Pasajero"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Boleto" asp-action="Index">
+                                        <i class="bi bi-ticket-perforated"></i> Mis boletos
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="VerRoles">
+                                        <i class="bi bi-shield-lock"></i> Ver roles
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Cliente"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Busqueda" asp-action="Buscar">
+                                        <i class="bi bi-search"></i> Buscar vuelos
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Reservacion" asp-action="MisReservas">
+                                        <i class="bi bi-journal-check"></i> Mis reservas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Boleto" asp-action="Index">
+                                        <i class="bi bi-ticket-perforated"></i> Mis boletos
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="CheckIn" asp-action="Index">
+                                        <i class="bi bi-person-check"></i> Check-in
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Comprobante" asp-action="Index">
+                                        <i class="bi bi-receipt"></i> Comprobantes
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="VerRoles">
+                                        <i class="bi bi-shield-lock"></i> Ver roles
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                @if (User.IsInRole("Counter"))
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Gestion">
+                                            Consultar reservas
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-area="" asp-controller="CheckIn" asp-action="Index">
+                                            Check-in
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-area="" asp-controller="Admin" asp-action="Reportes">
+                                            Reportes
+                                        </a>
+                                    </li>
+                                }
+                                <partial name="_MenuMantenimiento" />
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="VerRoles">
+                                        Ver roles
+                                    </a>
+                                </li>
+                            }
+                        }
+                        else
+                        {
+                            @* Sin autenticación: únicamente Home, Vuelos, About y Contact *@
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
+                                    Inicio
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Busqueda" asp-action="Buscar">
+                                    Vuelos
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="About">
+                                    Nosotros
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Contact">
+                                    Contacto
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer-vip">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <div class="footer-marca"><i class="bi bi-airplane-engines-fill"></i> Aerolínea VIP</div>
+                    <p class="mb-0">Vuelos privados entre Quito, Guayaquil, Manta y Galápagos, con atención personalizada en cada etapa de tu viaje.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Navegación</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About">Nosotros</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Contact">Contacto</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6>Contacto</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><i class="bi bi-envelope"></i> soporte@aerolineavip.com</li>
+                        <li><i class="bi bi-geo-alt"></i> Quito, Ecuador</li>
+                        <li><i class="bi bi-airplane"></i> Embraer Phenom 300E · 7 pasajeros</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-copy">&copy; 2026 - Aerolínea VIP - Todos los derechos reservados</div>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <partial name="_ValidationScriptsPartial" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

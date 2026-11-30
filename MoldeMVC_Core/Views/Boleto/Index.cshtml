@@ -1,0 +1,82 @@
+﻿@model List<MoldeMVC_Core.Models.Asignacion>
+
+@{
+    ViewData["Title"] = "Mis boletos";
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var reservas = ViewBag.Reservas as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+    var asientos = ViewBag.Asientos as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    string cedula = ViewBag.Cedula ?? "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Mis boletos</h1>
+            <p class="pantalla-subtitulo">Boletos pagados a nombre de la cédula @cedula</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info" role="status">
+            No tienes boletos pagados todavía. Cuando alguien compre un pasaje con tu cédula, aparecerá aquí.
+        </div>
+    }
+    else
+    {
+        <div class="tarjeta-vip">
+            <div class="table-responsive">
+                <table class="table tabla-vip table-hover">
+                    <thead>
+                        <tr>
+                            <th>Reserva</th>
+                            <th>Pasajero</th>
+                            <th>Vuelo</th>
+                            <th>Ruta</th>
+                            <th>Fecha</th>
+                            <th>Horario</th>
+                            <th>Asiento</th>
+                            <th>Check-in</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var boleto in Model)
+                        {
+                            var vuelo = vuelos[boleto.vueloId];
+                            var reserva = reservas.ContainsKey(boleto.reservaId) ? reservas[boleto.reservaId] : null;
+                            var pasajero = pasajeros.ContainsKey(boleto.pasajeroId) ? pasajeros[boleto.pasajeroId] : null;
+                            <tr>
+                                <td class="fw-semibold">@(reserva == null ? "—" : reserva.codigoReserva)</td>
+                                <td>@(pasajero == null ? "—" : pasajero.NombreCompleto)</td>
+                                <td>@vuelo.CodigoTexto</td>
+                                <td class="text-nowrap">@vuelo.RutaTexto</td>
+                                <td>@vuelo.FechaTexto</td>
+                                <td>@vuelo.HorarioTexto</td>
+                                <td>@(asientos.ContainsKey(boleto._id) ? asientos[boleto._id] : boleto.numeroAsiento.ToString())</td>
+                                <td>
+                                    @if (boleto.checkIn != null && boleto.checkIn.estado == "COMPLETADO")
+                                    {
+                                        <span class="etiqueta-estado estado-exito">Completado</span>
+                                    }
+                                    else if (vuelo.estado == "CANCELADO")
+                                    {
+                                        <span class="etiqueta-estado estado-error">Vuelo cancelado</span>
+                                    }
+                                    else if (reserva != null)
+                                    {
+                                        <a asp-controller="CheckIn" asp-action="Index" asp-route-codigo="@reserva.codigoReserva" asp-route-documento="@cedula" class="btn btn-sm btn-outline-azul">Hacer check-in</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

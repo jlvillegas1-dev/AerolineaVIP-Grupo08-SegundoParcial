@@ -1,0 +1,99 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Ruta>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Frecuencias";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Frecuencias</h1>
+            <p class="crud-subtitulo">Días y horarios aprobados de cada ruta</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nueva frecuencia</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            Ruta
+                        </th>
+                        <th>
+                            Día de la semana
+                        </th>
+                        <th>
+                            Hora de salida
+                        </th>
+                        <th>
+                            Hora de llegada
+                        </th>
+                        <th>
+                            Activa
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ruta in Model)
+                    {
+                        foreach (var item in ruta.frecuencias)
+                        {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@ruta.RutaTexto</span>
+                                <div class="small text-muted">@ruta.origen.localidad – @ruta.destino.localidad</div>
+                            </td>
+                            <td>
+                                @item.DiaTexto
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.horaSalida)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.horaLlegada)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.activa)
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Actualizar"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@ruta._id" asp-route-frecuencia="@item.idSql" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@ruta._id" asp-route-frecuencia="@item.idSql" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Eliminar"))
+                                {
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@ruta._id" asp-route-frecuencia="@item.idSql" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                        }
+                    }
+                    @if (!Model.Any(r => r.frecuencias.Count > 0))
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No hay frecuencias registradas.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

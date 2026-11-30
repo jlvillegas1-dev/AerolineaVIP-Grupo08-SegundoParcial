@@ -1,0 +1,61 @@
+﻿@model MoldeMVC_Core.Models.TramoItinerario
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de tramo";
+    var itinerario = ViewBag.Itinerario as MoldeMVC_Core.Models.Itinerario;
+    var vuelo = ViewBag.Vuelo as MoldeMVC_Core.Models.Vuelo;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de tramo</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Tramo de itinerario</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.orden)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.orden)
+            </dd>
+            <dt class="col-sm-3">
+                Itinerario
+            </dt>
+            <dd class="col-sm-9">
+                @itinerario?.referencia · @itinerario?.nombre
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.vueloId)
+            </dt>
+            <dd class="col-sm-9">
+                @if (vuelo != null)
+                {
+                    <span>@vuelo.CodigoTexto · @vuelo.FechaTexto · @vuelo.ruta.origen.localidad → @vuelo.ruta.destino.localidad · @vuelo.HorarioTexto</span>
+                }
+                else
+                {
+                    <span class="text-muted">Vuelo no encontrado</span>
+                }
+            </dd>
+        </dl>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@itinerario?._id" asp-route-tramo="@Model?.idSql" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

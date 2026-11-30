@@ -1,0 +1,111 @@
+﻿@model List<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Disponibilidad de asientos";
+    var opcion = ViewBag.Opcion as string ?? "";
+    var pasajeros = (int)ViewBag.Pasajeros;
+    var destino = ViewBag.Destino as string ?? "";
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+    var suficientes = !Model.Any(v => !(v.Comercializable && v.AsientosDisponibles >= pasajeros));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Disponibilidad de asientos</h1>
+            <p class="pantalla-subtitulo">Consulta qué asientos del Embraer Phenom 300E pueden reservarse</p>
+        </div>
+    </div>
+
+    @if (Model.Count > 1)
+    {
+        <div id="avisoItinerario" class="alert alert-info" role="status">
+            Este viaje tiene <strong>@Model.Count tramos</strong>. Se muestra la disponibilidad de cada tramo; en el siguiente paso eliges el asiento de cada uno.
+        </div>
+    }
+
+    @for (var t = 0; t < Model.Count; t++)
+    {
+        var vuelo = Model[t];
+        var disponibles = vuelo.AsientosDisponibles ?? 0;
+
+        <div class="barra-vuelo">
+            <div><span class="dato-titulo">@(Model.Count > 1 ? "Tramo " + (t + 1) + " · Vuelo" : "Vuelo")</span><span class="dato-valor">@vuelo.CodigoTexto</span></div>
+            <div><span class="dato-titulo">Fecha</span><span class="dato-valor">@dias[(int)vuelo.fechaOperacion.DayOfWeek] @vuelo.FechaTexto</span></div>
+            <div><span class="dato-titulo">Ruta</span><span class="dato-valor">@vuelo.ruta.origen.localidad (@vuelo.ruta.origen.codigoIATA) → @vuelo.ruta.destino.localidad (@vuelo.ruta.destino.codigoIATA)</span></div>
+            <div><span class="dato-titulo">Horario</span><span class="dato-valor">@vuelo.HorarioTexto</span></div>
+            <div><span class="dato-titulo">Aeronave</span><span class="dato-valor">@vuelo.AeronaveTexto</span></div>
+            <div><span class="dato-titulo">Capacidad</span><span class="dato-valor">@(vuelo.Capacidad ?? 0) asientos</span></div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="tarjeta-vip h-100">
+                    <div class="mapa-consulta">
+                        <partial name="_MapaAsientos" model="vuelo.Asientos" />
+                    </div>
+                    <partial name="_LeyendaAsientos" />
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="tarjeta-vip h-100">
+                    <h2 class="tarjeta-titulo"><i class="bi bi-grid-3x3-gap"></i> Resumen del vuelo</h2>
+                    <div class="contador-asientos">
+                        <div><strong>@disponibles</strong><span>Disponibles de 7</span></div>
+                        <div><strong>@vuelo.AsientosReservados</strong><span>Reservados</span></div>
+                        <div><strong>@vuelo.AsientosConfirmados</strong><span>Ocupados</span></div>
+                    </div>
+                    @if (vuelo.aeronave == null)
+                    {
+                        <div class="alert alert-warning mt-3 mb-0" role="alert">El vuelo aún no tiene aeronave asignada.</div>
+                    }
+                    else if (disponibles == 0)
+                    {
+                        <div class="alert alert-warning mt-3 mb-0" role="alert">No quedan asientos disponibles en este vuelo.</div>
+                    }
+                    else if (disponibles < pasajeros)
+                    {
+                        <div class="alert alert-warning mt-3 mb-0" role="alert">Solo quedan @disponibles asientos para @pasajeros pasajeros.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="tarjeta-vip">
+        <div id="mensajeDisponibilidad" class="alert alert-info" role="status">Disponibilidad calculada a las @ViewBag.Hora. Se comprobará nuevamente al confirmar la reserva.</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btnActualizar" class="btn btn-outline-azul" onclick="actualizarDisponibilidad()"><i class="bi bi-arrow-clockwise"></i> Actualizar disponibilidad</button>
+            @if (!User.IsInRole("Pasajero"))
+            {
+                if (suficientes)
+                {
+                    <a asp-controller="Reservacion" asp-action="SeleccionAsiento" asp-route-id="@opcion" asp-route-pasajeros="@pasajeros" id="btnContinuar" class="btn btn-dorado">Continuar</a>
+                }
+                else
+                {
+                    <button type="button" id="btnContinuar" class="btn btn-dorado" disabled>Continuar</button>
+                }
+            }
+            <a asp-controller="Busqueda" asp-action="Resultados" asp-route-origen="@Model[0].ruta.origen.codigoIATA" asp-route-destino="@destino" asp-route-fecha="@Model[0].fechaOperacion.ToString("yyyy-MM-dd")" asp-route-pasajeros="@pasajeros" class="btn btn-outline-secondary">Regresar a resultados</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function actualizarDisponibilidad() {
+            var boton = document.getElementById("btnActualizar");
+            boton.disabled = true;
+            boton.textContent = "Actualizando disponibilidad…";
+            document.querySelectorAll(".mapa-consulta").forEach(function (mapa) {
+                mapa.style.opacity = ".5";
+            });
+            window.location.reload();
+        }
+    </script>
+}

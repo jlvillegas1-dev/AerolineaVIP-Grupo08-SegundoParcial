@@ -1,0 +1,55 @@
+﻿@model MoldeMVC_Core.Models.Reserva
+
+@{
+    ViewData["Title"] = "Nueva reserva";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Nueva reserva</h1>
+            <p class="crud-subtitulo">Registra una reserva</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta crud-formulario">
+        <h4>Reserva</h4>
+        <hr />
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="usuarioId" class="control-label">Usuario</label>
+                <select asp-for="usuarioId" class="form-select" asp-items="ViewBag.usuarioId">
+                    <option value="">Seleccione</option>
+                </select>
+                <span asp-validation-for="usuarioId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="fechaExpiracion" class="control-label">Fecha de expiración</label>
+                <input asp-for="fechaExpiracion" class="form-control" />
+                <span asp-validation-for="fechaExpiracion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="estado" class="control-label">Estado</label>
+                <select asp-for="estado" class="form-select" asp-items="ViewBag.estado"></select>
+                <span asp-validation-for="estado" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="motivoCancelacion" class="control-label"></label>
+                <textarea asp-for="motivoCancelacion" class="form-control" rows="3" maxlength="300"></textarea>
+                <span asp-validation-for="motivoCancelacion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Guardar" class="btn btn-dorado rounded-pill px-4" />
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

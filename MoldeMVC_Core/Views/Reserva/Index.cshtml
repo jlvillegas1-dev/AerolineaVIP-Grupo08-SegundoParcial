@@ -1,0 +1,114 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Reserva>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Reservas";
+    var usuarios = ViewBag.Usuarios as Dictionary<string, string> ?? new Dictionary<string, string>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Reservas</h1>
+            <p class="crud-subtitulo">Reservas registradas y su estado</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nueva reserva</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.CodigoReserva) *@
+                            Código de reserva
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.UsuarioId) *@
+                            Usuario
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.FechaCreacion) *@
+                            Fecha de creación
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.FechaExpiracion) *@
+                            Fecha de expiración
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.EstadoReservaCodigoNavigation) *@
+                            Estado
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.CodigoReserva) *@
+                                @* @Html.DisplayFor(modelItem => item.codigoReserva) *@
+                                @item.CodigoTexto
+                            </td>
+                            <td class="crud-codigo">
+                                @* @Html.DisplayFor(modelItem => item.UsuarioId) *@
+                                @(usuarios.ContainsKey(item.usuarioId) ? usuarios[item.usuarioId] : item.usuarioId)
+                            </td>
+                            <td class="text-nowrap">
+                                @* @Html.DisplayFor(modelItem => item.FechaCreacion) *@
+                                @* @Html.DisplayFor(modelItem => item.fechaCreacion) *@
+                                @item.FechaTexto
+                            </td>
+                            <td class="text-nowrap">
+                                @* @Html.DisplayFor(modelItem => item.FechaExpiracion) *@
+                                @* @Html.DisplayFor(modelItem => item.fechaExpiracion) *@
+                                @item.ExpiraTexto
+                            </td>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.EstadoReservaCodigoNavigation.Codigo) *@
+                                @* @Html.DisplayFor(modelItem => item.EstadoReservaCodigoNavigation.Descripcion) *@
+                                @Html.DisplayFor(modelItem => item.estado)
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Actualizar"))
+                                {
+                                    @* <a asp-action="Edit" asp-route-id="@item.ReservaId" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span> *@
+                                @* } *@
+                                @* <a asp-action="Details" asp-route-id="@item.ReservaId" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a> *@
+                                    <a asp-action="Edit" asp-route-id="@item._id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@item._id" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Eliminar"))
+                                {
+                                    @* <span> | </span> <a asp-action="Delete" asp-route-id="@item.ReservaId" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a> *@
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@item._id" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No hay reservas registradas.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

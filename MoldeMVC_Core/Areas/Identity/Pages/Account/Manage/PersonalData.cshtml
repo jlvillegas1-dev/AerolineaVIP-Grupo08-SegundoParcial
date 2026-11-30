@@ -1,0 +1,27 @@
+﻿@page
+@model PersonalDataModel
+@{
+    ViewData["Title"] = "Datos personales";
+    ViewData["ActivePage"] = ManageNavPages.PersonalData;
+}
+
+<h3>@ViewData["Title"]</h3>
+
+<div class="row">
+    <div class="col-md-8">
+        <p>Tu cuenta contiene datos personales que nos proporcionaste. En esta página puedes descargarlos o eliminarlos.</p>
+        <p>
+            <strong>Al eliminar estos datos se borrará tu cuenta de forma permanente y no podrá recuperarse.</strong>
+        </p>
+        <div class="d-flex gap-2">
+            <form id="download-data" asp-page="DownloadPersonalData" method="post">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-download"></i> Descargar</button>
+            </form>
+            <a id="delete" asp-page="DeletePersonalData" class="btn btn-danger"><i class="bi bi-trash"></i> Eliminar</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

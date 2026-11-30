@@ -1,0 +1,52 @@
+@model MoldeMVC_Core.Models.TramoItinerario
+
+@{
+    ViewData["Title"] = "Nuevo tramo";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Nuevo tramo</h1>
+            <p class="crud-subtitulo">Agrega un vuelo a un itinerario</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta crud-formulario">
+        <h4>Tramo de itinerario</h4>
+        <hr />
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label for="itinerarioId" class="control-label">Itinerario</label>
+                <select id="itinerarioId" name="itinerarioId" class="form-select" asp-items="ViewBag.itinerario">
+                    <option value="">Seleccione</option>
+                </select>
+                @Html.ValidationMessage("itinerarioId", null, new { @class = "text-danger" })
+            </div>
+            <div class="form-group">
+                <label asp-for="vueloId" class="control-label">Vuelo</label>
+                <select asp-for="vueloId" class="form-select" asp-items="ViewBag.vuelo">
+                    <option value="">Seleccione</option>
+                </select>
+                <span asp-validation-for="vueloId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="orden" class="control-label"></label>
+                <input asp-for="orden" class="form-control" min="1" max="4" />
+                <span asp-validation-for="orden" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Guardar" class="btn btn-dorado rounded-pill px-4" />
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

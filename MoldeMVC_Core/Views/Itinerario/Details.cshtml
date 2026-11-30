@@ -1,0 +1,93 @@
+﻿@model MoldeMVC_Core.Models.Itinerario
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de itinerario";
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de itinerario</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Itinerario</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.referencia)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.referencia)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.nombre)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.nombre)
+            </dd>
+            <dt class="col-sm-3">
+                Estado
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.estado)
+            </dd>
+            <dt class="col-sm-3">
+                Tramos
+            </dt>
+            <dd class="col-sm-9">
+                @(Model?.tramos.Count ?? 0)
+            </dd>
+        </dl>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta del tramo</th>
+                        <th>Horario</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tramo in (Model?.tramos ?? new List<MoldeMVC_Core.Models.TramoItinerario>()).OrderBy(t => t.orden))
+                    {
+                        <tr>
+                            <td>@tramo.orden</td>
+                            @if (vuelos.ContainsKey(tramo.vueloId))
+                            {
+                                var vuelo = vuelos[tramo.vueloId];
+                                <td class="fw-semibold">@vuelo.CodigoTexto</td>
+                                <td>@vuelo.FechaTexto</td>
+                                <td>@vuelo.ruta.origen.localidad (@vuelo.ruta.origen.codigoIATA) → @vuelo.ruta.destino.localidad (@vuelo.ruta.destino.codigoIATA)</td>
+                                <td>@vuelo.HorarioTexto</td>
+                            }
+                            else
+                            {
+                                <td colspan="4" class="text-muted">Vuelo no encontrado</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model?._id" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

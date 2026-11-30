@@ -1,0 +1,46 @@
+﻿@page
+@model LoginWith2faModel
+@{
+    ViewData["Title"] = "Autenticación en dos pasos";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-shield-lock"></i></div>
+            <h3 class="fw-bold mb-1">Autenticación en dos pasos</h3>
+            <p>Tu cuenta está protegida</p>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted">Tu inicio de sesión está protegido con una aplicación de autenticación. Ingresa el código de tu aplicación de autenticación.</p>
+            <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+                <input asp-for="RememberMe" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.TwoFactorCode" class="form-control" autocomplete="off" placeholder="000000" />
+                    <label asp-for="Input.TwoFactorCode" class="form-label"></label>
+                    <span asp-validation-for="Input.TwoFactorCode" class="text-danger"></span>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" asp-for="Input.RememberMachine" />
+                    <label asp-for="Input.RememberMachine" class="form-check-label">@Html.DisplayNameFor(m => m.Input.RememberMachine)</label>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-lg btn-dorado rounded-pill">Iniciar sesión</button>
+                </div>
+            </form>
+            <p class="text-center mt-3 mb-0">
+                ¿No tienes acceso a tu dispositivo de autenticación? Puedes
+                <a id="recovery-code-login" asp-page="./LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl">iniciar sesión con un código de recuperación</a>.
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

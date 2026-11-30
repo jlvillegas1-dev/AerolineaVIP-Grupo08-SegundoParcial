@@ -1,0 +1,84 @@
+﻿@model MoldeMVC_Core.Models.Pasajero
+
+@{
+    ViewData["Title"] = "Eliminar pasajero";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Eliminar pasajero</h1>
+            <p class="crud-subtitulo">Confirma la eliminación del registro</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="crud-alerta">
+            <h3>¿Seguro que deseas eliminar este registro?</h3>
+            <p class="mb-0">Esta acción no se puede deshacer.</p>
+        </div>
+        <h4>Pasajero</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                Número de documento
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.numeroDocumento)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.nombres)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.nombres)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.apellidos)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.apellidos)
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de nacimiento
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.fechaNacimiento)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.correo)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.correo)
+            </dd>
+            <dt class="col-sm-3">
+                Teléfono
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.telefono)
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de registro
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.fechaRegistro)
+            </dd>
+            <dt class="col-sm-3">
+                Tipo de documento
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.tipoDocumento.descripcion)
+            </dd>
+        </dl>
+
+        <form asp-action="Delete">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <input type="submit" value="Eliminar" class="btn btn-danger rounded-pill px-4 me-2" />
+            <a asp-action="Index" class="crud-volver">Cancelar y volver a la lista</a>
+        </form>
+    </div>
+</div>

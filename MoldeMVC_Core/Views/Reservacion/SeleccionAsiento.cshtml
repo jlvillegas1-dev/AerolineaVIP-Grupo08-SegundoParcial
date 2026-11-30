@@ -1,0 +1,282 @@
+﻿@model List<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Selección de asientos";
+    var seleccionInicial = ViewBag.Seleccion as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var nombres = ViewBag.Nombres as List<string> ?? new List<string>();
+    var cantidad = (int)ViewBag.Cantidad;
+    var opcion = ViewBag.Opcion as string ?? "";
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+    var faltantes = Model.Where(v => (v.AsientosDisponibles ?? 0) < cantidad).ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Selección de vuelo y asiento</h1>
+            <p class="pantalla-subtitulo">Elige un asiento disponible para cada pasajero</p>
+        </div>
+    </div>
+
+    <partial name="_PasosCompra" model="1" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <ul class="nav nav-tabs pestanas-vip mb-3" id="pestanasTramos" role="tablist">
+        @for (var t = 1; t <= Model.Count; t++)
+        {
+            var vuelo = Model[t - 1];
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(t == 1 ? "active" : "")" id="pestanaTramo@(t)" data-bs-toggle="tab" data-bs-target="#tramo@(t)" type="button" role="tab" aria-controls="tramo@(t)" aria-selected="@(t == 1 ? "true" : "false")" data-tramo="@t">Tramo @t · @vuelo.RutaTexto @vuelo.frecuencia.horaSalida.Substring(0, 5)</button>
+            </li>
+        }
+    </ul>
+
+    <div class="tab-content">
+        @for (var t = 1; t <= Model.Count; t++)
+        {
+            var vuelo = Model[t - 1];
+            <div class="tab-pane fade @(t == 1 ? "show active" : "")" id="tramo@(t)" role="tabpanel" aria-labelledby="pestanaTramo@(t)">
+                <div class="barra-vuelo">
+                    <div><span class="dato-titulo">Vuelo</span><span class="dato-valor">@vuelo.CodigoTexto</span></div>
+                    <div><span class="dato-titulo">Fecha</span><span class="dato-valor">@dias[(int)vuelo.fechaOperacion.DayOfWeek] @vuelo.FechaTexto</span></div>
+                    <div><span class="dato-titulo">Ruta</span><span class="dato-valor">@vuelo.ruta.origen.localidad → @vuelo.ruta.destino.localidad</span></div>
+                    <div><span class="dato-titulo">Salida – llegada</span><span class="dato-valor">@vuelo.HorarioTexto</span></div>
+                    <div><span class="dato-titulo">Aeronave</span><span class="dato-valor">@vuelo.AeronaveTexto</span></div>
+                    <div><span class="dato-titulo">Capacidad máxima</span><span class="dato-valor">7 asientos</span></div>
+                </div>
+                <div class="tarjeta-vip">
+                    <div class="mapa-seleccion" data-tramo="@t">
+                        <partial name="_MapaAsientos" model="vuelo.Asientos" />
+                    </div>
+                    <partial name="_LeyendaAsientos" />
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="tarjeta-vip h-100">
+                <h2 class="tarjeta-titulo"><i class="bi bi-people"></i> Resumen de la selección</h2>
+                <p class="text-muted small">Pulsa sobre un pasajero para elegir su asiento y luego toca un asiento verde.</p>
+                <div class="table-responsive">
+                    <table class="table tabla-vip align-middle" id="tablaSeleccion">
+                        <thead>
+                            <tr>
+                                <th>Pasajero</th>
+                                @for (var t = 1; t <= Model.Count; t++)
+                                {
+                                    <th>Tramo @t · @Model[t - 1].ruta.origen.localidad → @Model[t - 1].ruta.destino.localidad</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-3" onclick="quitarSeleccion()"><i class="bi bi-x-circle"></i> Quitar selección</button>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="tarjeta-vip h-100">
+                <div class="alert alert-info" role="status">Su selección es temporal: la reserva se registra al confirmar en el paso 3.</div>
+                @if (faltantes.Any())
+                {
+                    <div class="alert alert-warning" role="alert">
+                        No quedan asientos suficientes para @cantidad pasajeros en el vuelo @faltantes[0].CodigoTexto.
+                        <a asp-controller="Busqueda" asp-action="Buscar" class="alert-link">Elegir otro vuelo</a>
+                    </div>
+                }
+                <div id="avisoSeleccion" class="alert alert-warning d-none" role="alert"></div>
+                <div id="anuncioSeleccion" class="visually-hidden" aria-live="polite"></div>
+                <div id="datosSeleccion" class="d-none">
+                    @for (var p = 1; p <= nombres.Count; p++)
+                    {
+                        <span class="dato-pasajero" data-nombre="@nombres[p - 1]"></span>
+                    }
+                    @foreach (var item in seleccionInicial)
+                    {
+                        <span class="dato-asiento" data-clave="@item.Key" data-codigo="@item.Value"></span>
+                    }
+                </div>
+                <form id="formAsientos" asp-controller="Reservacion" asp-action="SeleccionAsiento" method="post">
+                    <div id="camposAsientos"></div>
+                    <div class="d-grid gap-2">
+                        <button type="button" id="btnContinuar" class="btn btn-dorado" onclick="continuar()" disabled>Continuar</button>
+                        <a asp-controller="Busqueda" asp-action="Disponibilidad" asp-route-id="@opcion" asp-route-pasajeros="@cantidad" class="btn btn-outline-secondary">Regresar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var totalTramos = @Model.Count;
+        var cantidad = @cantidad;
+        var nombres = [];
+        var seleccion = {};
+        document.querySelectorAll("#datosSeleccion .dato-pasajero").forEach(function (dato) {
+            nombres.push(dato.getAttribute("data-nombre"));
+        });
+        document.querySelectorAll("#datosSeleccion .dato-asiento").forEach(function (dato) {
+            seleccion[dato.getAttribute("data-clave")] = dato.getAttribute("data-codigo");
+        });
+        var tramoActivo = 1;
+        var pasajeroActivo = 1;
+
+        function botonAsiento(tramo, codigo) {
+            return document.querySelector('.mapa-seleccion[data-tramo="' + tramo + '"] .asiento[data-codigo="' + codigo + '"]');
+        }
+
+        function duenioAsiento(tramo, codigo) {
+            for (var p = 1; p <= cantidad; p++) {
+                if (seleccion[tramo + "-" + p] === codigo) {
+                    return p;
+                }
+            }
+            return 0;
+        }
+
+        Object.keys(seleccion).forEach(function (clave) {
+            var partes = clave.split("-");
+            var boton = botonAsiento(partes[0], seleccion[clave]);
+            if (Number(partes[0]) > totalTramos || Number(partes[1]) > cantidad || !boton || boton.getAttribute("data-estado") !== "disponible") {
+                delete seleccion[clave];
+            }
+        });
+
+        function mostrarAviso(texto) {
+            var aviso = document.getElementById("avisoSeleccion");
+            aviso.textContent = texto;
+            aviso.classList.toggle("d-none", !texto);
+        }
+
+        function pintar() {
+            for (var tramo = 1; tramo <= totalTramos; tramo++) {
+                document.querySelectorAll('.mapa-seleccion[data-tramo="' + tramo + '"] .asiento').forEach(function (boton) {
+                    if (boton.getAttribute("data-estado") !== "disponible") {
+                        return;
+                    }
+                    var duenio = duenioAsiento(boton.closest(".mapa-seleccion").getAttribute("data-tramo"), boton.getAttribute("data-codigo"));
+                    boton.classList.toggle("asiento-seleccionado", duenio > 0);
+                    boton.setAttribute("aria-pressed", duenio > 0 ? "true" : "false");
+                    boton.querySelector(".asiento-estado").textContent = duenio > 0 ? "Pasajero " + duenio : "Disponible";
+                });
+            }
+
+            var cuerpo = document.querySelector("#tablaSeleccion tbody");
+            cuerpo.innerHTML = "";
+            var completos = true;
+            for (var p = 1; p <= cantidad; p++) {
+                var fila = document.createElement("tr");
+                fila.style.cursor = "pointer";
+                fila.className = p === pasajeroActivo ? "table-active" : "";
+                fila.setAttribute("data-pasajero", p);
+                var nombre = document.createElement("td");
+                nombre.textContent = nombres[p - 1] + (p === pasajeroActivo ? " (activo)" : "");
+                if (p === pasajeroActivo) {
+                    nombre.className = "fw-bold";
+                }
+                fila.appendChild(nombre);
+                for (var t = 1; t <= totalTramos; t++) {
+                    var celda = document.createElement("td");
+                    var codigo = seleccion[t + "-" + p];
+                    celda.textContent = codigo ? codigo + " · ventanilla" : "—";
+                    if (!codigo) {
+                        completos = false;
+                    }
+                    fila.appendChild(celda);
+                }
+                fila.addEventListener("click", function () {
+                    pasajeroActivo = Number(this.getAttribute("data-pasajero"));
+                    mostrarAviso("");
+                    pintar();
+                });
+                cuerpo.appendChild(fila);
+            }
+            document.getElementById("btnContinuar").disabled = !completos;
+        }
+
+        function siguientePasajeroSinAsiento(tramo) {
+            for (var p = 1; p <= cantidad; p++) {
+                if (!seleccion[tramo + "-" + p]) {
+                    return p;
+                }
+            }
+            return pasajeroActivo;
+        }
+
+        document.querySelectorAll(".mapa-seleccion .asiento").forEach(function (boton) {
+            boton.addEventListener("click", function () {
+                if (boton.disabled) {
+                    return;
+                }
+                var tramo = Number(boton.closest(".mapa-seleccion").getAttribute("data-tramo"));
+                var codigo = boton.getAttribute("data-codigo");
+                var duenio = duenioAsiento(tramo, codigo);
+                var anuncio = document.getElementById("anuncioSeleccion");
+
+                if (duenio > 0 && duenio !== pasajeroActivo) {
+                    mostrarAviso("El asiento " + codigo + " ya está seleccionado para el Pasajero " + duenio + ". Elija otro asiento.");
+                    return;
+                }
+
+                var clave = tramo + "-" + pasajeroActivo;
+                if (seleccion[clave] === codigo) {
+                    delete seleccion[clave];
+                    anuncio.textContent = "Se quitó el asiento " + codigo + " del Pasajero " + pasajeroActivo + ".";
+                } else {
+                    seleccion[clave] = codigo;
+                    anuncio.textContent = "Asiento " + codigo + " seleccionado para Pasajero " + pasajeroActivo + ".";
+                    pasajeroActivo = siguientePasajeroSinAsiento(tramo);
+                }
+                mostrarAviso("");
+                pintar();
+            });
+        });
+
+        document.querySelectorAll("#pestanasTramos button").forEach(function (pestana) {
+            pestana.addEventListener("shown.bs.tab", function () {
+                tramoActivo = Number(pestana.getAttribute("data-tramo"));
+                pasajeroActivo = siguientePasajeroSinAsiento(tramoActivo);
+                mostrarAviso("");
+                pintar();
+            });
+        });
+
+        function quitarSeleccion() {
+            delete seleccion[tramoActivo + "-" + pasajeroActivo];
+            pintar();
+        }
+
+        function continuar() {
+            var campos = document.getElementById("camposAsientos");
+            campos.innerHTML = "";
+            for (var t = 1; t <= totalTramos; t++) {
+                for (var p = 1; p <= cantidad; p++) {
+                    if (!seleccion[t + "-" + p]) {
+                        mostrarAviso("Falta asignar asiento al Pasajero " + p + " en el tramo " + t + ".");
+                        return;
+                    }
+                    var campo = document.createElement("input");
+                    campo.type = "hidden";
+                    campo.name = "asientos";
+                    campo.value = botonAsiento(t, seleccion[t + "-" + p]).getAttribute("data-numero");
+                    campos.appendChild(campo);
+                }
+            }
+            var boton = document.getElementById("btnContinuar");
+            boton.disabled = true;
+            boton.textContent = "Comprobando disponibilidad…";
+            document.getElementById("formAsientos").submit();
+        }
+
+        pintar();
+    </script>
+}

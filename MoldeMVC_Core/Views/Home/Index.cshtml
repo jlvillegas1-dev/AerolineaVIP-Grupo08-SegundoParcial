@@ -1,0 +1,184 @@
+﻿@{
+    ViewData["Title"] = "Inicio";
+    var aeropuertos = ViewBag.Aeropuertos as List<MoldeMVC_Core.Models.Aeropuerto> ?? new List<MoldeMVC_Core.Models.Aeropuerto>();
+    var nombres = ViewBag.Nombres as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var rutas = ViewBag.Rutas as List<MoldeMVC_Core.Models.Ruta> ?? new List<MoldeMVC_Core.Models.Ruta>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
+}
+
+<section class="hero-vip text-center mb-5">
+    <h1 class="display-5">Vuela a tu próximo destino</h1>
+    <p class="lead mb-4">Viajes privados con atención personalizada.</p>
+
+    <div class="busqueda-vip mx-auto text-start" style="max-width: 1000px;">
+        <form asp-controller="Busqueda" asp-action="Resultados" method="get" autocomplete="off" onsubmit="return validarBusqueda()">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Origen</label>
+                    <select class="form-select" id="origen" name="origen" required onchange="cambiarOrigen()">
+                        <option value="">Seleccione</option>
+                        @foreach (var aeropuerto in aeropuertos)
+                        {
+                            if (Ruta.DiasPorDestino(rutas, aeropuerto.codigoIATA).Count > 0)
+                            {
+                                <option value="@aeropuerto.codigoIATA">@aeropuerto.localidad</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Destino</label>
+                    <select class="form-select" id="destino" name="destino" required onchange="cambiarDestino()">
+                        <option value="">Seleccione</option>
+                        @foreach (var aeropuerto in aeropuertos)
+                        {
+                            foreach (var destino in Ruta.DiasPorDestino(rutas, aeropuerto.codigoIATA))
+                            {
+                                <option value="@destino.Key" data-origen="@aeropuerto.codigoIATA" data-dias="@(string.Join(",", destino.Value.Select(d => d % 7)))">@(nombres.ContainsKey(destino.Key) ? nombres[destino.Key] : destino.Key)</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fecha de salida</label>
+                    <input type="text" class="form-control" id="fecha" name="fecha" placeholder="Elige un destino" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Pasajeros</label>
+                    <input type="number" class="form-control" name="pasajeros" min="1" max="7" value="1" required />
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-dorado">Buscar vuelos</button>
+                </div>
+            </div>
+            <p class="text-muted small mt-3 mb-0">Horarios sujetos a la programación establecida y disponibilidad real.</p>
+        </form>
+    </div>
+
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="mt-4 d-flex gap-2 justify-content-center">
+            <a class="btn btn-outline-light rounded-pill px-4" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
+            <a class="btn btn-dorado rounded-pill px-4" asp-area="Identity" asp-page="/Account/Register">Registrarse</a>
+        </div>
+    }
+</section>
+
+<section class="mb-5">
+    <div class="seccion-titulo text-center mb-4">
+        <span class="seccion-etiqueta">Rutas</span>
+        <h3 class="fw-bold">Nuestras rutas</h3>
+        <p class="text-muted mb-0">Programación semanal establecida para cada ruta.</p>
+    </div>
+    <div class="row g-4">
+        @foreach (var ruta in rutas)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card ruta-vip h-100">
+                    <div class="ruta-codigos"><span>@ruta.origen.codigoIATA</span><i class="bi bi-airplane"></i><span>@ruta.destino.codigoIATA</span></div>
+                    <h5 class="fw-bold mb-1">@ruta.origen.localidad → @ruta.destino.localidad</h5>
+                    <p class="text-muted small mb-2">Días de operación</p>
+                    <div class="ruta-dias">
+                        @foreach (var dia in ruta.DiasOperacion)
+                        {
+                            <span>@dia</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="seccion-titulo text-center mb-4">
+        <span class="seccion-etiqueta">Experiencia VIP</span>
+        <h3 class="fw-bold">¿Por qué volar con nosotros?</h3>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="beneficio-vip h-100">
+                <div class="beneficio-icono"><i class="bi bi-airplane-engines"></i></div>
+                <h5>Flota exclusiva</h5>
+                <p>Tres aeronaves Embraer Phenom 300E con capacidad máxima de siete pasajeros por vuelo.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="beneficio-vip h-100">
+                <div class="beneficio-icono"><i class="bi bi-stars"></i></div>
+                <h5>Atención personalizada</h5>
+                <p>Reserva, compra y check-in en línea, con asistencia de nuestro personal de counter.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="beneficio-vip h-100">
+                <div class="beneficio-icono"><i class="bi bi-shield-lock"></i></div>
+                <h5>Compra segura</h5>
+                <p>Consulta tus reservas, pagos y comprobantes desde tu cuenta en cualquier momento.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
+
+    <script>
+        var calendario = flatpickr("#fecha", {
+            locale: "es",
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "D, j M Y",
+            minDate: "today",
+            disableMobile: true,
+            enable: [function () { return false; }]
+        });
+
+        function cambiarOrigen() {
+            var origen = document.getElementById("origen").value;
+            var destino = document.getElementById("destino");
+            var hayDestinos = false;
+            for (var i = 1; i < destino.options.length; i++) {
+                var visible = destino.options[i].getAttribute("data-origen") === origen;
+                destino.options[i].hidden = !visible;
+                destino.options[i].disabled = !visible;
+                hayDestinos = hayDestinos || visible;
+            }
+            destino.selectedIndex = 0;
+            if (origen === "") {
+                destino.options[0].textContent = "Seleccione primero el origen";
+            } else if (hayDestinos) {
+                destino.options[0].textContent = "Seleccione";
+            } else {
+                destino.options[0].textContent = "No hay destinos disponibles desde este origen";
+            }
+            cambiarDestino();
+        }
+
+        function cambiarDestino() {
+            var destino = document.getElementById("destino");
+            var dias = destino.selectedIndex > 0 ? destino.options[destino.selectedIndex].getAttribute("data-dias").split(",") : [];
+            calendario.clear();
+            calendario.set("enable", [function (fecha) { return dias.indexOf(String(fecha.getDay())) !== -1; }]);
+        }
+
+        function validarBusqueda() {
+            if (document.getElementById("origen").value === "") {
+                alert("Selecciona el origen.");
+                return false;
+            }
+            if (document.getElementById("fecha").value === "") {
+                alert("Elige una fecha de salida con vuelos disponibles.");
+                return false;
+            }
+            return true;
+        }
+
+        cambiarOrigen();
+    </script>
+}

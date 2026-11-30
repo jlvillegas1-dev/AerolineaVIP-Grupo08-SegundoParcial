@@ -1,0 +1,58 @@
+﻿@model MoldeMVC_Core.Models.Aeropuerto
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de aeropuerto";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de aeropuerto</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Aeropuerto</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.codigoIATA)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.codigoIATA)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.nombre)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.nombre)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.localidad)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.localidad)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.activo)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.activo)
+            </dd>
+        </dl>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Aeropuertos", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model?._id" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

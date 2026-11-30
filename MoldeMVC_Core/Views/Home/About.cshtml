@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Nosotros";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/informacion.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <div class="info-encabezado">
+        <h2 class="fw-bold">Acerca de Aerolínea VIP</h2>
+        <p class="lead">Sistema de Compra, Reserva y Administración de Pasajes de Aerolínea VIP con Control de Roles y Permisos.</p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-airplane-engines"></i></div>
+                <h5>Nuestra flota</h5>
+                <p class="text-muted mb-0">Tres aeronaves Embraer Phenom 300E, identificadas como AV-01, AV-02 y AV-03, con capacidad de siete pasajeros cada una.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-map"></i></div>
+                <h5>Nuestras rutas</h5>
+                <p class="text-muted mb-0">Vuelos entre Quito, Guayaquil, Manta y Galápagos, según una programación semanal establecida.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-stars"></i></div>
+                <h5>Experiencia VIP</h5>
+                <p class="text-muted mb-0">Viajes privados con atención personalizada, desde la reserva hasta el check-in.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card info-tarjeta mb-4">
+        <h5>Frecuencias de vuelo</h5>
+        <div class="row text-center mt-2">
+            <div class="col-md-4">
+                <p class="info-dorado mb-1">Quito → Guayaquil</p>
+                <p class="text-muted">Martes, jueves y sábado</p>
+            </div>
+            <div class="col-md-4">
+                <p class="info-dorado mb-1">Quito → Manta</p>
+                <p class="text-muted">Lunes, miércoles y viernes</p>
+            </div>
+            <div class="col-md-4">
+                <p class="info-dorado mb-1">Quito → Galápagos</p>
+                <p class="text-muted">Domingo</p>
+            </div>
+        </div>
+    </div>
+</div>

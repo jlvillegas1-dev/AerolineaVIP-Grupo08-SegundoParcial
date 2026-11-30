@@ -1,0 +1,64 @@
+﻿@model MoldeMVC_Core.Models.Aeronave
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de aeronave";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de aeronave</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Aeronave</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                Matrícula
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.matricula)
+            </dd>
+            <dt class="col-sm-3">
+                Estado
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.estado)
+            </dd>
+            <dt class="col-sm-3">
+                Modelo
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.modelo.fabricante) @Html.DisplayFor(model => model.modelo.nombre)
+            </dd>
+            <dt class="col-sm-3">
+                Capacidad
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.modelo.capacidadAsientos) asientos
+            </dd>
+            <dt class="col-sm-3">
+                Asientos
+            </dt>
+            <dd class="col-sm-9">
+                @(string.Join(", ", (Model?.asientos ?? new List<MoldeMVC_Core.Models.AsientoAeronave>()).Select(a => a.codigo)))
+            </dd>
+        </dl>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model?._id" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

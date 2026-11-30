@@ -1,0 +1,193 @@
+﻿@model List<MoldeMVC_Core.Models.Itinerario>
+
+@{
+    ViewData["Title"] = "Resultados de vuelos";
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var fecha = (DateTime)ViewBag.Fecha;
+    var pasajeros = (int)ViewBag.Pasajeros;
+    var origen = ViewBag.Origen as string ?? "";
+    var nombreOrigen = ViewBag.NombreOrigen as string ?? "";
+    var destino = ViewBag.Destino as string ?? "";
+    var nombreDestino = ViewBag.NombreDestino as string ?? "";
+    var mensaje = ViewBag.Mensaje as string;
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Resultados de vuelos</h1>
+            <p class="pantalla-subtitulo">
+                <span id="resumenRuta">@nombreOrigen → @nombreDestino</span> · <span id="resumenFecha">@dias[(int)fecha.DayOfWeek] @fecha.ToString("dd/MM/yyyy")</span> · <span id="resumenPasajeros">@pasajeros @(pasajeros == 1 ? "pasajero" : "pasajeros")</span>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Busqueda" asp-action="Buscar" asp-route-origen="@origen" asp-route-destino="@destino" asp-route-fecha="@fecha.ToString("yyyy-MM-dd")" asp-route-pasajeros="@pasajeros" class="btn btn-dorado rounded-pill px-4">Modificar búsqueda</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert alert-info" role="status">@mensaje</div>
+    }
+
+    <div class="tarjeta-vip">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="filtroHorario" class="form-label">Filtro de horario (opcional)</label>
+                <select id="filtroHorario" class="form-select" onchange="aplicarFiltros()">
+                    <option value="">Todos</option>
+                    <option value="manana">Mañana</option>
+                    <option value="tarde">Tarde</option>
+                    <option value="noche">Noche</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="filtroViaje" class="form-label">Tipo de viaje (opcional)</label>
+                <select id="filtroViaje" class="form-select" onchange="aplicarFiltros()">
+                    <option value="">Todos</option>
+                    <option value="ida">Solo ida</option>
+                    <option value="idavuelta">Ida y vuelta</option>
+                </select>
+            </div>
+            <div class="col-md-4 text-md-end text-muted small">
+                La disponibilidad se verificará para la fecha y el vuelo seleccionados.
+            </div>
+        </div>
+    </div>
+
+    <div id="listaVuelos">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var opcion = Model[i];
+            var vuelosOpcion = opcion.tramos.OrderBy(t => t.orden).Select(t => vuelos[t.vueloId]).ToList();
+            var primero = vuelosOpcion[0];
+            var ultimo = vuelosOpcion[vuelosOpcion.Count - 1];
+            var idaVuelta = Vuelo.EsIdaYVuelta(vuelosOpcion);
+            var libres = primero.AsientosDisponibles ?? 0;
+            foreach (var vueloOpcion in vuelosOpcion)
+            {
+                if ((vueloOpcion.AsientosDisponibles ?? 0) < libres)
+                {
+                    libres = vueloOpcion.AsientosDisponibles ?? 0;
+                }
+            }
+            var hora = TimeSpan.Parse(primero.frecuencia.horaSalida).Hours;
+            var turno = hora < 12 ? "manana" : hora < 18 ? "tarde" : "noche";
+            var cancelado = vuelosOpcion.Any(v => v.estado == "CANCELADO");
+            var sinAeronave = vuelosOpcion.Any(v => v.aeronave == null);
+            var vendible = !vuelosOpcion.Any(v => !v.Comercializable);
+            var seleccionable = vendible && libres >= pasajeros;
+            var escalas = idaVuelta ? "Ida y vuelta · " + vuelosOpcion.Count + " tramos" : vuelosOpcion.Count == 1 ? "Solo ida · Directo" : "Solo ida · " + (vuelosOpcion.Count - 1) + " escala en " + vuelosOpcion[0].ruta.destino.localidad;
+            var detalle = "detalle" + i;
+
+            <div class="vuelo-card @(seleccionable ? "" : "vuelo-agotado")" data-turno="@turno" data-viaje="@(idaVuelta ? "idavuelta" : "ida")">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="vuelo-horario">@primero.frecuencia.horaSalida.Substring(0, 5) – @ultimo.frecuencia.horaLlegada.Substring(0, 5)</div>
+                        <div class="vuelo-detalle">@Vuelo.TextoRuta(vuelosOpcion) · @escalas</div>
+                        <div class="vuelo-detalle">@(string.Join(" · ", vuelosOpcion.Select(v => v.CodigoTexto))) · @(sinAeronave ? "Sin aeronave asignada" : "Aeronave asignada " + string.Join(" / ", vuelosOpcion.Select(v => v.aeronave == null ? "—" : v.aeronave.matricula).Distinct()))</div>
+                    </div>
+                    <div class="text-md-end">
+                        @if (cancelado)
+                        {
+                            <span class="etiqueta-estado estado-error">Vuelo cancelado</span>
+                        }
+                        else if (sinAeronave)
+                        {
+                            <span class="etiqueta-estado estado-neutro">Sin aeronave asignada</span>
+                        }
+                        else if (!vendible)
+                        {
+                            <span class="etiqueta-estado estado-neutro">No disponible para la venta</span>
+                        }
+                        else if (libres == 0)
+                        {
+                            <span class="etiqueta-estado estado-error">Sin asientos disponibles</span>
+                        }
+                        else if (libres < pasajeros)
+                        {
+                            <span class="etiqueta-estado estado-error">Solo quedan @libres asientos</span>
+                        }
+                        else if (libres <= 2)
+                        {
+                            <span class="etiqueta-estado estado-pendiente">Quedan @libres asientos disponibles</span>
+                        }
+                        else
+                        {
+                            <span class="etiqueta-estado estado-exito">@libres de 7 disponibles</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="vuelo-tramos d-none" id="@detalle">
+                    <div><strong>Itinerario@(opcion.idSql > 0 ? " " + opcion.referencia : ""):</strong></div>
+                    @for (var t = 0; t < vuelosOpcion.Count; t++)
+                    {
+                        var tramo = vuelosOpcion[t];
+                        <div>Tramo @(t + 1): @tramo.HorarioTexto · @tramo.ruta.origen.localidad (@tramo.ruta.origen.codigoIATA) → @tramo.ruta.destino.localidad (@tramo.ruta.destino.codigoIATA) · @tramo.CodigoTexto · @(tramo.AsientosDisponibles ?? 0) disp. · @tramo.PrecioTexto</div>
+                    }
+                    <div><strong>Aeronave:</strong> @(primero.aeronave == null ? "Sin asignar" : primero.aeronave.matricula + " · " + primero.aeronave.fabricante + " " + primero.aeronave.modelo + " · Capacidad máxima de " + primero.aeronave.capacidadAsientos + " asientos")</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="verDetalles(this, '@detalle')" aria-expanded="false" aria-controls="@detalle">Ver detalles</button>
+                    @if (cancelado || sinAeronave)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-azul" disabled>Consultar disponibilidad</button>
+                    }
+                    else
+                    {
+                        <a asp-controller="Busqueda" asp-action="Disponibilidad" asp-route-id="@opcion._id" asp-route-pasajeros="@pasajeros" class="btn btn-sm btn-outline-azul">Consultar disponibilidad</a>
+                    }
+                    @if (!User.IsInRole("Pasajero"))
+                    {
+                        if (seleccionable)
+                        {
+                            <a asp-controller="Reservacion" asp-action="SeleccionAsiento" asp-route-id="@opcion._id" asp-route-pasajeros="@pasajeros" class="btn btn-sm btn-dorado">Seleccionar vuelo</a>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-dorado" disabled>Seleccionar vuelo</button>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div id="sinResultados" class="tarjeta-vip text-center @(Model.Count == 0 ? "" : "d-none")">
+        <p class="mb-3"><i class="bi bi-info-circle"></i> No hay vuelos para los criterios seleccionados.</p>
+        <a asp-controller="Busqueda" asp-action="Buscar" asp-route-origen="@origen" asp-route-destino="@destino" asp-route-pasajeros="@pasajeros" class="btn btn-dorado">Modificar búsqueda</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function aplicarFiltros() {
+            var turno = document.getElementById("filtroHorario").value;
+            var viaje = document.getElementById("filtroViaje").value;
+            var tarjetas = document.querySelectorAll(".vuelo-card");
+            var visibles = 0;
+            tarjetas.forEach(function (tarjeta) {
+                var mostrar = (!turno || tarjeta.getAttribute("data-turno") === turno) && (!viaje || tarjeta.getAttribute("data-viaje") === viaje);
+                tarjeta.classList.toggle("d-none", !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+            document.getElementById("sinResultados").classList.toggle("d-none", visibles > 0);
+        }
+
+        function verDetalles(boton, id) {
+            var detalle = document.getElementById(id);
+            var oculto = detalle.classList.toggle("d-none");
+            boton.setAttribute("aria-expanded", oculto ? "false" : "true");
+            boton.textContent = oculto ? "Ver detalles" : "Ocultar detalles";
+        }
+    </script>
+}

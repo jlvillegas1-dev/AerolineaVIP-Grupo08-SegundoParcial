@@ -1,0 +1,23 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Ocurrió un problema";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-exclamation-triangle"></i></div>
+            <h3 class="fw-bold mb-1">Ocurrió un problema</h3>
+            <p>No pudimos completar tu solicitud</p>
+        </div>
+        <div class="card-body p-4 text-center">
+            <p class="text-muted">Por favor, intenta nuevamente en unos minutos. Si el problema continúa, comunícate con soporte.</p>
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-dorado rounded-pill px-4">Volver al inicio</a>
+        </div>
+    </div>
+</div>

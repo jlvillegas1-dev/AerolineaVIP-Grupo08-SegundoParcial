@@ -1,0 +1,86 @@
+﻿@page
+@model ExternalLoginModel
+@{
+    ViewData["Title"] = "Completar registro";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-link-45deg"></i></div>
+            <h3 id="external-login-title" class="fw-bold mb-1">Vincula tu cuenta de @Model.ProviderDisplayName</h3>
+            <p>Último paso para ingresar a Aerolínea VIP</p>
+        </div>
+        <div class="card-body p-4">
+            <p id="external-login-description" class="text-muted">
+                Iniciaste sesión correctamente con <strong>@Model.ProviderDisplayName</strong>.
+                Ingresa tu usuario y tu cédula, elige tu rol y pulsa <strong>Completar registro</strong> para terminar.
+            </p>
+            <form asp-page-handler="Confirmation" asp-route-returnUrl="@Model.ReturnUrl" method="post" onsubmit="return validarCedula()">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                @* Nuevo campo para el usuario *@
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.UserName" class="form-control" autocomplete="username" aria-required="true" placeholder="Ej.: mjperez" />
+                    <label asp-for="Input.UserName">Usuario</label>
+                    <span asp-validation-for="Input.UserName" class="text-danger"></span>
+                </div>
+                @*Nuevo campo cedula*@
+                <div class="form-floating mb-3">
+                    <input asp-for="Input.PhoneNumber" class="form-control" placeholder="10 dígitos" />
+                    <label asp-for="Input.PhoneNumber">Cédula</label>
+                    <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+                </div>
+                @*Nuevo campo rol*@
+                <div class="form-floating mb-1">
+                    <select asp-for="Input.Rol" class="form-select" aria-required="true" onchange="mostrarDescripcionRol()">
+                        <option value="">Seleccione un rol</option>
+                        <option value="Cliente">Cliente</option>
+                        <option value="Pasajero">Pasajero</option>
+                    </select>
+                    <label asp-for="Input.Rol">Rol</label>
+                    <span asp-validation-for="Input.Rol" class="text-danger"></span>
+                </div>
+                <div id="descripcionRol" class="form-text mb-3"></div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-lg btn-dorado rounded-pill">Completar registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function mostrarDescripcionRol() {
+            var rol = document.getElementById("Input_Rol").value;
+            var texto = "";
+
+            if (rol === "Cliente") {
+                texto = "Busca, reserva y compra pasajes, y ve los boletos comprados a su nombre.";
+            } else if (rol === "Pasajero") {
+                texto = "Solo ve sus boletos y hace su check-in con su cédula.";
+            }
+
+            document.getElementById("descripcionRol").textContent = texto;
+        }
+
+        mostrarDescripcionRol();
+
+        function validarCedula() {
+            var cedula = document.getElementById("Input_PhoneNumber").value;
+
+            var resultado = validarCedulaJS(cedula);
+            if (!resultado) {
+                alert("Cédula inválida " + cedula);
+            }
+
+            return resultado;
+        }
+    </script>
+}

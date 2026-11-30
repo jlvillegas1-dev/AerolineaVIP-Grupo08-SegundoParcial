@@ -1,0 +1,60 @@
+﻿@model MoldeMVC_Core.Models.Aeropuerto
+
+@{
+    ViewData["Title"] = "Eliminar aeropuerto";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Eliminar aeropuerto</h1>
+            <p class="crud-subtitulo">Confirma la eliminación del registro</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="crud-alerta">
+            <h3>¿Seguro que deseas eliminar este registro?</h3>
+            <p class="mb-0">Esta acción no se puede deshacer.</p>
+        </div>
+        <h4>Aeropuerto</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.codigoIATA)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.codigoIATA)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.nombre)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.nombre)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.localidad)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.localidad)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.activo)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.activo)
+            </dd>
+        </dl>
+
+        <form asp-action="Delete">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="_id" />
+            <input type="submit" value="Eliminar" class="btn btn-danger rounded-pill px-4 me-2" />
+            <a asp-action="Index" class="crud-volver">Cancelar y volver a la lista</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "Contacto";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/informacion.css" asp-append-version="true" />
+}
+
+<div class="container mt-4">
+    <div class="info-encabezado">
+        <h2 class="fw-bold">Contacto</h2>
+        <p class="lead">Para soporte sobre reservas, compras de pasajes y vuelos, comuníquese con administración.</p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-geo-alt"></i></div>
+                <h5>Counter de atención</h5>
+                <p class="text-muted mb-0">Nuestro personal de counter te asiste con reservas, pagos y check-in.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-envelope"></i></div>
+                <h5>Correo electrónico</h5>
+                <p class="text-muted mb-0">soporte@aerolineavip.com</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card info-tarjeta text-center">
+                <div class="info-icono"><i class="bi bi-person-circle"></i></div>
+                <h5>Desde tu cuenta</h5>
+                <p class="text-muted mb-0">Consulta tus reservas, compras y comprobantes iniciando sesión.</p>
+            </div>
+        </div>
+    </div>
+
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="text-center mb-4">
+            <a class="btn btn-dark rounded-pill px-4" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
+        </div>
+    }
+</div>

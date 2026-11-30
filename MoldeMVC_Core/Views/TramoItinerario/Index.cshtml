@@ -1,0 +1,126 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Itinerario>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Tramos de itinerario";
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Tramos de itinerario</h1>
+            <p class="crud-subtitulo">Tramos que componen cada itinerario</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nuevo tramo</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Orden) *@
+                        @* </th> *@
+                        @* <th> *@
+                            @* @Html.DisplayNameFor(model => model.Itinerario) *@
+                        @* </th> *@
+                        @* <th> *@
+                            @* @Html.DisplayNameFor(model => model.Vuelo) *@
+                            Itinerario
+                        </th>
+                        <th>
+                            Orden
+                        </th>
+                        <th>
+                            Vuelo
+                        </th>
+                        <th>
+                            Ruta del tramo
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* @foreach (var item in Model) *@
+                    @* { *@
+                        @* <tr> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Orden) *@
+                            @* </td> *@
+                    @foreach (var itinerario in Model)
+                    {
+                        foreach (var item in itinerario.tramos.OrderBy(t => t.orden))
+                        {
+                        <tr>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.Itinerario.ItinerarioId) *@
+                                @* @Html.DisplayFor(modelItem => item.Itinerario.Nombre) *@
+                            @* </td> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Vuelo.VueloId) *@
+                            @* </td> *@
+                                <span class="fw-semibold">@itinerario.referencia</span>
+                                <div class="small text-muted">@itinerario.nombre</div>
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.orden)
+                            </td>
+                            @if (vuelos.ContainsKey(item.vueloId))
+                            {
+                                var vuelo = vuelos[item.vueloId];
+                                <td class="text-nowrap">
+                                    @vuelo.CodigoTexto
+                                    <div class="small text-muted">@vuelo.FechaTexto · @vuelo.HorarioTexto</div>
+                                </td>
+                                <td>
+                                    @vuelo.ruta.origen.localidad → @vuelo.ruta.destino.localidad
+                                </td>
+                            }
+                            else
+                            {
+                                <td colspan="2" class="text-muted">Vuelo no encontrado</td>
+                            }
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Actualizar"))
+                                {
+                                    @* <a asp-action="Edit" asp-route-id="@item.TramoItinerarioId" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span> *@
+                                @* } *@
+                                @* <a asp-action="Details" asp-route-id="@item.TramoItinerarioId" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a> *@
+                                    <a asp-action="Edit" asp-route-id="@itinerario._id" asp-route-tramo="@item.idSql" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@itinerario._id" asp-route-tramo="@item.idSql" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Eliminar"))
+                                {
+                                    @* <span> | </span> <a asp-action="Delete" asp-route-id="@item.TramoItinerarioId" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a> *@
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@itinerario._id" asp-route-tramo="@item.idSql" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                        }
+                    }
+                    @if (!Model.Any(i => i.tramos.Count > 0))
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No hay tramos registrados.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

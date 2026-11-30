@@ -1,0 +1,215 @@
+﻿@model List<MoldeMVC_Core.Models.Compra>
+
+@{
+    ViewData["Title"] = "Comprobantes";
+    var reservas = ViewBag.Reservas as Dictionary<string, MoldeMVC_Core.Models.Reserva> ?? new Dictionary<string, MoldeMVC_Core.Models.Reserva>();
+    var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
+    var seleccionado = ViewBag.Comprobante as MoldeMVC_Core.Models.ComprobanteCompra;
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var codigos = ViewBag.Codigos as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var emisor = ViewBag.Emisor as MoldeMVC_Core.Models.DatosEmisor;
+    var mensaje = ViewBag.Mensaje as string;
+    var imprimir = ViewBag.Imprimir is bool && (bool)ViewBag.Imprimir;
+    var tipos = new Dictionary<string, string> { { "CONFIRMACION", "Confirmación" }, { "FACTURA", "Comprobante de venta" }, { "NOTA_CREDITO", "Nota de crédito" } };
+    var pago = compra == null ? null : compra.pagos.FirstOrDefault(p => p.estado == "APROBADO" || p.estado == "REVERSADO");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Visualización de comprobantes</h1>
+            <p class="pantalla-subtitulo">Consulta, imprime o guarda en PDF los comprobantes de tus operaciones</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert alert-warning" role="alert">@mensaje</div>
+    }
+
+    <div class="tarjeta-vip">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="filtroDesde" class="form-label">Desde (opcional)</label>
+                <input type="date" id="filtroDesde" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label for="filtroHasta" class="form-label">Hasta (opcional)</label>
+                <input type="date" id="filtroHasta" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label for="filtroTipo" class="form-label">Tipo (opcional)</label>
+                <select id="filtroTipo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="Confirmación">Confirmación</option>
+                    <option value="Comprobante de venta">Comprobante de venta</option>
+                    <option value="Nota de crédito">Nota de crédito</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-dorado" onclick="filtrar()"><i class="bi bi-funnel"></i> Filtrar</button>
+            </div>
+        </div>
+        <div id="errorFechas" class="text-danger small mt-2" role="alert"></div>
+    </div>
+
+    <div class="tarjeta-vip">
+        <div class="table-responsive">
+            <table class="table tabla-vip table-hover" id="tablaComprobantes">
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Tipo</th>
+                        <th>Fecha</th>
+                        <th>Reserva</th>
+                        <th class="text-end">Importe</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        foreach (var comprobante in item.comprobantes)
+                        {
+                            var tipo = tipos.ContainsKey(comprobante.tipo) ? tipos[comprobante.tipo] : comprobante.tipo;
+                            <tr data-numero="@comprobante.numero" data-tipo="@tipo" data-fecha="@comprobante.fechaEmision.ToString("yyyy-MM-dd")">
+                                <td class="fw-semibold text-nowrap">@comprobante.numero</td>
+                                <td>@tipo</td>
+                                <td>@comprobante.fechaEmision.ToString("dd/MM/yyyy")</td>
+                                <td>@(reservas.ContainsKey(item.reservaId) ? reservas[item.reservaId].codigoReserva : "—")</td>
+                                <td class="text-end text-nowrap">@(comprobante.tipo == "CONFIRMACION" ? "—" : item.importe.ToString("N2") + " USD")</td>
+                                <td><span class="etiqueta-estado @(comprobante.estado == "EMITIDO" ? "estado-exito" : "estado-error")">@(comprobante.estado == "EMITIDO" ? "Emitido" : "Anulado")</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@comprobante.numero" asp-fragment="vistaPrevia" class="btn btn-sm btn-outline-azul">Visualizar</a>
+                                    <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@comprobante.numero" asp-route-imprimir="true" class="btn btn-sm btn-outline-secondary" title="En la ventana de impresión elige «Guardar como PDF»">Guardar en PDF</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    <tr id="filaVacia" class="@(Model.Any(c => c.comprobantes.Any()) ? "d-none" : "")">
+                        <td colspan="7" class="text-center text-muted py-4">No hay comprobantes para los filtros seleccionados.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (compra != null && seleccionado != null)
+    {
+        var reserva = reservas.ContainsKey(compra.reservaId) ? reservas[compra.reservaId] : null;
+
+        <div class="tarjeta-vip">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="tarjeta-titulo mb-0"><i class="bi bi-file-earmark-text"></i> Vista previa</h2>
+                <button type="button" class="btn btn-sm btn-dorado" onclick="imprimir()"><i class="bi bi-printer"></i> Imprimir</button>
+            </div>
+
+            <div class="comprobante-imprimible" id="vistaPrevia">
+                <div class="comprobante-cabecera">
+                    <div>
+                        <div class="fs-5 fw-bold"><i class="bi bi-airplane-engines-fill text-warning"></i> Aerolínea VIP</div>
+                        <div class="small text-muted">Quito, Ecuador</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold" id="previaTipo">@(tipos.ContainsKey(seleccionado.tipo) ? tipos[seleccionado.tipo] : seleccionado.tipo)</div>
+                        <div class="small">N.º <span id="previaNumero">@seleccionado.numero</span> · <span id="previaFecha">@seleccionado.fechaEmision.ToString("dd/MM/yyyy HH:mm")</span> · @(seleccionado.estado == "EMITIDO" ? "Emitido" : "Anulado")</div>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3 small">
+                    <div class="col-md-6">
+                        <div><strong>Emisor:</strong> @(emisor == null ? "Aerolínea VIP" : emisor.nombreComercial)</div>
+                        <div><strong>Identificación:</strong> @(emisor == null || string.IsNullOrEmpty(emisor.identificacion) ? "—" : emisor.identificacion)</div>
+                        <div><strong>Dirección:</strong> @(emisor == null ? "—" : emisor.direccion)</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Reserva:</strong> <span id="previaReserva">@(reserva == null ? "—" : reserva.codigoReserva)</span></div>
+                        <div><strong>Compra:</strong> @compra.estado · @compra.moneda</div>
+                        <div><strong>Pago:</strong> @(pago == null ? "—" : pago.marcaTarjeta + " **** " + pago.ultimosCuatroDigitos + " · " + pago.codigoOperacion + " · " + pago.estado)</div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Pasajero</th>
+                                <th>Vuelo</th>
+                                <th>Ruta</th>
+                                <th>Fecha</th>
+                                <th>Asiento</th>
+                                <th class="text-end">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previaDetalle">
+                            @foreach (var asignacion in asignaciones)
+                            {
+                                var pasajero = pasajeros.ContainsKey(asignacion.pasajeroId) ? pasajeros[asignacion.pasajeroId] : null;
+                                var vuelo = vuelos.ContainsKey(asignacion.vueloId) ? vuelos[asignacion.vueloId] : null;
+                                <tr>
+                                    <td>@(pasajero == null ? "—" : pasajero.NombreCompleto)</td>
+                                    <td>@(vuelo == null ? "—" : vuelo.CodigoTexto)</td>
+                                    <td>@(vuelo == null ? "—" : vuelo.ruta.origen.localidad + " → " + vuelo.ruta.destino.localidad)</td>
+                                    <td>@(vuelo == null ? "—" : vuelo.FechaTexto)</td>
+                                    <td>@Asignacion.CodigoAsiento(codigos, asignacion.vueloId, asignacion.numeroAsiento)</td>
+                                    <td class="text-end">@asignacion.importeTramo.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" class="fw-bold">Total</td>
+                                <td class="text-end fw-bold" id="previaTotal">@compra.importe.ToString("N2") USD</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="alert alert-info small mb-0" role="note">
+                    @(emisor == null ? "Gracias por volar con Aerolínea VIP." : emisor.leyendaComprobante)
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function imprimir() {
+            document.body.classList.add("imprimir-comprobante");
+            window.print();
+            document.body.classList.remove("imprimir-comprobante");
+        }
+
+        function filtrar() {
+            var desde = document.getElementById("filtroDesde").value;
+            var hasta = document.getElementById("filtroHasta").value;
+            var tipo = document.getElementById("filtroTipo").value;
+            var error = document.getElementById("errorFechas");
+            if (desde && hasta && hasta < desde) {
+                error.textContent = "La fecha «Hasta» no puede ser anterior a «Desde».";
+                return;
+            }
+            error.textContent = "";
+
+            var visibles = 0;
+            document.querySelectorAll("#tablaComprobantes tbody tr[data-numero]").forEach(function (fila) {
+                var fecha = fila.getAttribute("data-fecha");
+                var mostrar = (!desde || fecha >= desde) && (!hasta || fecha <= hasta) && (!tipo || fila.getAttribute("data-tipo") === tipo);
+                fila.classList.toggle("d-none", !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+            document.getElementById("filaVacia").classList.toggle("d-none", visibles > 0);
+        }
+
+        if (@(imprimir ? "true" : "false")) {
+            imprimir();
+        }
+    </script>
+}

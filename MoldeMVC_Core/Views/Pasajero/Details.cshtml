@@ -1,0 +1,114 @@
+﻿@model MoldeMVC_Core.Models.Pasajero
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de pasajero";
+    bool verVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Ver");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de pasajero</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Pasajero</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                Número de documento
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.numeroDocumento)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.nombres)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.nombres)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.apellidos)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.apellidos)
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de nacimiento
+            </dt>
+            <dd class="col-sm-9">
+                @Model.FechaNacimientoTexto (@Model.EdadTexto)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.correo)
+            </dt>
+            <dd class="col-sm-9">
+                @Model.CorreoTexto
+            </dd>
+            <dt class="col-sm-3">
+                Teléfono
+            </dt>
+            <dd class="col-sm-9">
+                @Model.TelefonoTexto
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de registro
+            </dt>
+            <dd class="col-sm-9">
+                @Model.RegistroTexto
+            </dd>
+            <dt class="col-sm-3">
+                Tipo de documento
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.tipoDocumento.descripcion)
+            </dd>
+        </dl>
+
+        <h5>Vuelos asignados</h5>
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Ruta</th>
+                    <th>Asiento</th>
+                    <th>Importe</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+        @foreach (var viaje in Model.Viajes) {
+                <tr>
+                    <td>@viaje.VueloAsignado?.FechaTexto</td>
+                    <td>@viaje.VueloAsignado?.RutaTexto</td>
+                    <td>@viaje.numeroAsiento</td>
+                    <td>@viaje.ImporteTexto</td>
+                    <td>@viaje.estado</td>
+                    <td>
+                        @if (verVuelos)
+                        {
+                            <a asp-controller="Vuelo" asp-action="Details" asp-route-id="@viaje.vueloId">Ver vuelo</a>
+                        }
+                    </td>
+                </tr>
+        }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model?._id" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

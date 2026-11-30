@@ -1,0 +1,25 @@
+﻿@page
+@model LockoutModel
+@{
+    ViewData["Title"] = "Cuenta bloqueada";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-lock"></i></div>
+            <h3 class="fw-bold mb-1">Cuenta bloqueada</h3>
+            <p>Acceso temporalmente suspendido</p>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-danger text-center mb-3">Esta cuenta ha sido bloqueada, inténtalo de nuevo más tarde.</p>
+            <div class="text-center">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-dorado rounded-pill px-4">Volver al inicio</a>
+            </div>
+        </div>
+    </div>
+</div>

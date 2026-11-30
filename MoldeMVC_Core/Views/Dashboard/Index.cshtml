@@ -1,0 +1,186 @@
+﻿@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+@{
+    ViewData["Title"] = User.IsInRole("Superusuario") ? "Panel del Superusuario" : "Panel del Administrador";
+    bool verVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Ver");
+    bool verAeronaves = await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Ver");
+    bool verReservas = await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Ver");
+    bool verItinerarios = await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Ver");
+    bool verTramos = await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Ver");
+    bool verPasajeros = await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Ver");
+    bool verAeropuertos = await ServicioPermisos.TienePermisoAsync(User, "Aeropuertos", "Ver");
+    bool verRutas = await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Ver");
+    bool verFrecuencias = await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Ver");
+    bool hayMantenimiento = verVuelos || verAeronaves || verReservas || verItinerarios || verTramos || verPasajeros || verAeropuertos || verRutas || verFrecuencias;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<div class="dashboard-vip">
+    <div class="dashboard-encabezado">
+        <h2 class="fw-bold mb-1">@ViewData["Title"]</h2>
+        <p class="mb-0">Vista general de la operación administrativa de la aerolínea</p>
+    </div>
+
+    <h3 class="dashboard-seccion">Administración</h3>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 @(User.IsInRole("Superusuario") ? "" : "row-cols-xxl-5") g-4 mb-4 justify-content-center">
+        <div class="col">
+            <a asp-controller="Admin" asp-action="Vuelos" class="acceso-admin h-100">
+                <div class="dashboard-icono mb-3"><i class="bi bi-calendar2-week"></i></div>
+                <span class="acceso-pantalla">Pantalla 18</span>
+                <h5>Administrar vuelos e itinerarios</h5>
+                <p class="text-muted mb-0">Programación, asignación de aeronaves, frecuencias y tramos.</p>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-controller="Admin" asp-action="Aeronaves" class="acceso-admin h-100">
+                <div class="dashboard-icono mb-3"><i class="bi bi-airplane-engines"></i></div>
+                <span class="acceso-pantalla">Pantalla 19</span>
+                <h5>Gestionar aeronaves</h5>
+                <p class="text-muted mb-0">Flota, estado operativo, distribución de asientos y asignaciones.</p>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-controller="Admin" asp-action="Gestion" class="acceso-admin h-100">
+                <div class="dashboard-icono mb-3"><i class="bi bi-people"></i></div>
+                <span class="acceso-pantalla">Pantalla 20</span>
+                <h5>Usuarios, pasajeros y reservas</h5>
+                <p class="text-muted mb-0">Consulta y administración según los permisos del rol.</p>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-controller="Admin" asp-action="Reportes" class="acceso-admin h-100">
+                <div class="dashboard-icono mb-3"><i class="bi bi-table"></i></div>
+                <span class="acceso-pantalla">Pantalla 21</span>
+                <h5>Consultas y reportes</h5>
+                <p class="text-muted mb-0">Ocupación por vuelo, reservas por estado y compras.</p>
+            </a>
+        </div>
+        @if (User.IsInRole("Superusuario"))
+        {
+            <div class="col">
+                <a asp-controller="Roles" asp-action="Index" class="acceso-admin h-100">
+                    <div class="dashboard-icono mb-3"><i class="bi bi-shield-lock"></i></div>
+                    <span class="acceso-pantalla">Seguridad</span>
+                    <h5>Roles y permisos</h5>
+                    <p class="text-muted mb-0">Roles del sistema y permisos por módulo.</p>
+                </a>
+            </div>
+        }
+        <div class="col">
+            <a asp-controller="Usuarios" asp-action="Index" class="acceso-admin h-100">
+                <div class="dashboard-icono mb-3"><i class="bi bi-person-gear"></i></div>
+                <span class="acceso-pantalla">Seguridad</span>
+                <h5>Usuarios</h5>
+                <p class="text-muted mb-0">Usuarios del sistema, sus roles y sus permisos.</p>
+            </a>
+        </div>
+    </div>
+
+    @if (hayMantenimiento)
+    {
+        <h3 class="dashboard-seccion">Mantenimiento de datos</h3>
+        <div class="row g-4">
+            @if (verVuelos)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-airplane"></i></div>
+                        <h5>Vuelos</h5>
+                        <p class="text-muted">Programación de vuelos según las frecuencias aprobadas.</p>
+                        <a asp-controller="Vuelo" asp-action="Index" class="btn btn-dorado rounded-pill px-4 mt-auto">Administrar vuelos</a>
+                    </div>
+                </div>
+            }
+            @if (verAeronaves)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-airplane-engines"></i></div>
+                        <h5>Aeronaves</h5>
+                        <p class="text-muted">Información y estado operativo de la flota.</p>
+                        <a asp-controller="Aeronave" asp-action="Index" class="btn btn-dorado rounded-pill px-4 mt-auto">Gestionar aeronaves</a>
+                    </div>
+                </div>
+            }
+            @if (verReservas)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-journal-check"></i></div>
+                        <h5>Reservas</h5>
+                        <p class="text-muted">Reservas registradas en el sistema y su estado.</p>
+                        <a asp-controller="Reserva" asp-action="Index" class="btn btn-dorado rounded-pill px-4 mt-auto">Consultar reservas</a>
+                    </div>
+                </div>
+            }
+            @if (verItinerarios)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-map"></i></div>
+                        <h5>Itinerarios</h5>
+                        <p class="text-muted">Itinerarios aprobados de la aerolínea.</p>
+                        <a asp-controller="Itinerario" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Administrar itinerarios</a>
+                    </div>
+                </div>
+            }
+            @if (verTramos)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-signpost-split"></i></div>
+                        <h5>Tramos</h5>
+                        <p class="text-muted">Tramos que componen cada itinerario.</p>
+                        <a asp-controller="TramoItinerario" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Administrar tramos</a>
+                    </div>
+                </div>
+            }
+            @if (verPasajeros)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-people"></i></div>
+                        <h5>Pasajeros</h5>
+                        <p class="text-muted">Datos de los pasajeros registrados.</p>
+                        <a asp-controller="Pasajero" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Gestionar pasajeros</a>
+                    </div>
+                </div>
+            }
+            @if (verAeropuertos)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-geo-alt"></i></div>
+                        <h5>Aeropuertos</h5>
+                        <p class="text-muted">Aeropuertos de la red de rutas.</p>
+                        <a asp-controller="Aeropuerto" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Gestionar aeropuertos</a>
+                    </div>
+                </div>
+            }
+            @if (verRutas)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-arrow-left-right"></i></div>
+                        <h5>Rutas</h5>
+                        <p class="text-muted">Rutas entre aeropuertos y su tarifa por pasajero.</p>
+                        <a asp-controller="Ruta" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Gestionar rutas</a>
+                    </div>
+                </div>
+            }
+            @if (verFrecuencias)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card dashboard-tarjeta h-100 text-center">
+                        <div class="dashboard-icono"><i class="bi bi-clock-history"></i></div>
+                        <h5>Frecuencias</h5>
+                        <p class="text-muted">Días y horarios aprobados de cada ruta.</p>
+                        <a asp-controller="Frecuencia" asp-action="Index" class="btn btn-outline-azul rounded-pill px-4 mt-auto">Gestionar frecuencias</a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

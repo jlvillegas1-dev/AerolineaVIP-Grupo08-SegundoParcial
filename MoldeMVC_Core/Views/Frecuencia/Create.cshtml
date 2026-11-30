@@ -1,0 +1,62 @@
+﻿@model MoldeMVC_Core.Models.FrecuenciaRuta
+
+@{
+    ViewData["Title"] = "Nueva frecuencia";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Nueva frecuencia</h1>
+            <p class="crud-subtitulo">Agrega un día y un horario a una ruta</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta crud-formulario">
+        <h4>Frecuencia</h4>
+        <hr />
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label for="rutaId" class="control-label">Ruta</label>
+                <select id="rutaId" name="rutaId" class="form-select" asp-items="ViewBag.ruta">
+                    <option value="">Seleccione</option>
+                </select>
+                @Html.ValidationMessage("rutaId", null, new { @class = "text-danger" })
+            </div>
+            <div class="form-group">
+                <label asp-for="diaSemana" class="control-label"></label>
+                <select asp-for="diaSemana" class="form-select" asp-items="ViewBag.diaSemana">
+                    <option value="0">Seleccione</option>
+                </select>
+                <span asp-validation-for="diaSemana" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="horaSalida" class="control-label"></label>
+                <input asp-for="horaSalida" type="time" class="form-control" />
+                <span asp-validation-for="horaSalida" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="horaLlegada" class="control-label"></label>
+                <input asp-for="horaLlegada" type="time" class="form-control" />
+                <span asp-validation-for="horaLlegada" class="text-danger"></span>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="activa" /> @Html.DisplayNameFor(model => model.activa)
+                </label>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Guardar" class="btn btn-dorado rounded-pill px-4" />
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

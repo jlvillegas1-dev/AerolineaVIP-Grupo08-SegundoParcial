@@ -1,0 +1,71 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Editar Roles y Permisos";
+    var rolesDisponibles = ViewBag.RolesDisponibles as List<string> ?? new List<string>();
+    var rolesAsignados = ViewBag.RolesAsignados as IList<string> ?? new List<string>();
+    var origen = ViewBag.Origen as string ?? "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4">
+    <h2 class="mb-4 fw-bold">Editar Roles y Permisos</h2>
+
+    <div class="card shadow-sm" style="max-width: 900px; border-radius: 8px; overflow: hidden; border: 1px solid #dee2e6;">
+        <!-- Encabezado azul con el nombre del usuario -->
+        <div style="background-color: #0d6efd; color: white; padding: 12px 20px;">
+            <h5 class="mb-0 fw-bold">Usuario: @Model.UserName</h5>
+        </div>
+
+        <div class="card-body p-4 bg-white">
+            <p class="mb-3" style="font-size: 1rem;">
+                <strong>Email:</strong> @Model.Email
+            </p>
+            <hr class="text-muted my-3" />
+
+            <form asp-action="EditarRoles" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="usuarioId" value="@Model.Id" />
+                <input type="hidden" name="origen" value="@origen" />
+
+                <h6 class="fw-bold mb-3">Roles Disponibles:</h6>
+
+                <div class="mb-4">
+                    @foreach (var nombreRol in rolesDisponibles)
+                    {
+                        bool seleccionado = rolesAsignados.Contains(nombreRol);
+                        <div class="form-check mb-2">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="rolesSeleccionados"
+                                   value="@nombreRol"
+                                   id="rol_@nombreRol"
+                            @(seleccionado ? "checked" : "") />
+                            <label class="form-check-label" for="rol_@nombreRol" style="font-size: 0.95rem;">
+                                @nombreRol
+                            </label>
+                        </div>
+                    }
+                </div>
+
+                <h6 class="fw-bold mb-3">Permisos Extra (además de los de su rol):</h6>
+                <partial name="_TablaPermisos" />
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary px-3" style="border-radius: 6px;">Guardar Cambios</button>
+                    @if (origen == "Gestion")
+                    {
+                        <a asp-controller="Admin" asp-action="Gestion" class="btn btn-secondary px-3" style="border-radius: 6px;">Volver</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-secondary px-3" style="border-radius: 6px;">Volver</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

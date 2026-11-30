@@ -1,0 +1,63 @@
+﻿@model MoldeMVC_Core.Models.TramoItinerario
+
+@{
+    ViewData["Title"] = "Eliminar tramo";
+    var itinerario = ViewBag.Itinerario as MoldeMVC_Core.Models.Itinerario;
+    var vuelo = ViewBag.Vuelo as MoldeMVC_Core.Models.Vuelo;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Eliminar tramo</h1>
+            <p class="crud-subtitulo">Confirma la eliminación del registro</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="crud-alerta">
+            <h3>¿Seguro que deseas eliminar este registro?</h3>
+            <p class="mb-0">Esta acción no se puede deshacer.</p>
+        </div>
+        <h4>Tramo de itinerario</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.orden)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.orden)
+            </dd>
+            <dt class="col-sm-3">
+                Itinerario
+            </dt>
+            <dd class="col-sm-9">
+                @itinerario?.referencia · @itinerario?.nombre
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.vueloId)
+            </dt>
+            <dd class="col-sm-9">
+                @if (vuelo != null)
+                {
+                    <span>@vuelo.CodigoTexto · @vuelo.FechaTexto · @vuelo.ruta.origen.localidad → @vuelo.ruta.destino.localidad · @vuelo.HorarioTexto</span>
+                }
+                else
+                {
+                    <span class="text-muted">Vuelo no encontrado</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-tramo="@Model?.idSql">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="idSql" />
+            <input type="submit" value="Eliminar" class="btn btn-danger rounded-pill px-4 me-2" />
+            <a asp-action="Index" class="crud-volver">Cancelar y volver a la lista</a>
+        </form>
+    </div>
+</div>

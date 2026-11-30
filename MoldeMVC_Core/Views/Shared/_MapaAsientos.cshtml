@@ -1,0 +1,21 @@
+﻿@model List<MoldeMVC_Core.Models.AsientoAeronave>
+
+<div class="avion-vip" role="group" aria-label="Distribución de asientos del Embraer Phenom 300E">
+    <div class="avion-cabina"><i class="bi bi-airplane"></i><span>Cabina de mando<br />Proa</span></div>
+    <div class="avion-zona avion-puerta">Puerta de acceso</div>
+    <div class="avion-zona avion-mesa-d">Mesa</div>
+    <div class="avion-zona avion-mesa-i">Mesa</div>
+    <div class="avion-pasillo">Pasillo</div>
+    <div class="avion-zona avion-bano">Baño</div>
+    <div class="avion-zona avion-equipaje">Equipaje / servicio</div>
+
+    @foreach (var asiento in Model)
+    {
+        <button type="button" class="asiento asiento-@asiento.EstadoMapa" style="grid-area: s@(asiento.codigo);"
+                data-codigo="@asiento.codigo" data-numero="@asiento.numeroAsiento" data-estado="@asiento.EstadoMapa"
+                aria-label="@asiento.DescripcionMapa" disabled="@asiento.Bloqueado">
+            <span class="asiento-codigo">@asiento.codigo</span>
+            <span class="asiento-estado">@asiento.TextoMapa</span>
+        </button>
+    }
+</div>

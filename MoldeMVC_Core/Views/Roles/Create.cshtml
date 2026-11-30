@@ -1,0 +1,27 @@
+﻿@{
+    ViewData["Title"] = "Crear Rol";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4 d-flex justify-content-center">
+    <div class="card shadow-sm rounded-4 p-4" style="max-width: 900px; width: 100%;">
+        <h3 class="fw-bold text-center mb-4">Crear Nuevo Rol</h3>
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Nombre del Rol</label>
+                <input type="text" name="roleName" class="form-control" required placeholder="Ej: Supervisor" />
+            </div>
+            <label class="form-label fw-semibold">Permisos del Rol</label>
+            <partial name="_TablaPermisos" />
+            <div class="d-flex justify-content-between mt-4">
+                <a asp-action="Index" class="btn btn-secondary rounded-pill px-4">Volver</a>
+                <button type="submit" class="btn btn-success rounded-pill px-4">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+﻿@{
+    if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout !=  null)
+    {
+        Layout = parentLayout.ToString();
+    }
+    else
+    {
+        Layout = "/Views/Shared/_Layout.cshtml";
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/micuenta.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+}
+
+<div class="micuenta-vip">
+    <div class="micuenta-encabezado">
+        <h1><i class="bi bi-person-circle"></i> Mi cuenta</h1>
+        <p>Administra la información y la seguridad de tu cuenta</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <div class="card micuenta-menu">
+                <div class="card-body p-2">
+                    <partial name="_ManageNav" />
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-9">
+            <div class="card micuenta-contenido">
+                <div class="card-body p-4">
+                    @RenderBody()
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @RenderSection("Scripts", required: false)
+}

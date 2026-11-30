@@ -1,0 +1,162 @@
+﻿@model MoldeMVC_Core.Models.Reserva
+
+@{
+    ViewData["Title"] = "Confirmación";
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var codigos = ViewBag.Codigos as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+    var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
+    var pago = compra == null || compra.pagos.Count == 0 ? null : compra.pagos[compra.pagos.Count - 1];
+    var comprobante = compra == null ? null : compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
+    var tramoPorVuelo = new Dictionary<string, int>();
+    decimal total = 0;
+    foreach (var asignacionVuelo in asignaciones)
+    {
+        if (!tramoPorVuelo.ContainsKey(asignacionVuelo.vueloId))
+        {
+            tramoPorVuelo[asignacionVuelo.vueloId] = tramoPorVuelo.Count + 1;
+        }
+
+        if (asignacionVuelo.estado == "PENDIENTE" || asignacionVuelo.estado == "CONFIRMADA")
+        {
+            total += asignacionVuelo.importeTramo;
+        }
+    }
+    if (compra != null && compra.estado == "PAGADA")
+    {
+        total = compra.importe;
+    }
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+    var claseMensaje = "alert-info";
+    var mensaje = "Reserva " + Model.codigoReserva + " registrada. Estado: Pendiente de pago. La compra continúa pendiente de pago.";
+    var textoReserva = "Pendiente de pago";
+    var claseReserva = "estado-pendiente";
+    var textoCompra = "Sin pagar";
+    var claseCompra = "estado-neutro";
+    var textoPago = "Sin procesar";
+    var clasePago = "estado-neutro";
+
+    if (Model.estado == "CONFIRMADA" && compra != null && compra.estado == "PAGADA")
+    {
+        claseMensaje = "alert-success";
+        mensaje = "Compra " + Model.codigoReserva + " pagada. Pago aprobado " + (pago == null ? "" : pago.codigoOperacion) + ".";
+        textoReserva = "Confirmada";
+        claseReserva = "estado-exito";
+        textoCompra = "Pagada";
+        claseCompra = "estado-exito";
+        textoPago = "Aprobado";
+        clasePago = "estado-exito";
+    }
+    else if (Model.estado == "PENDIENTE" && pago != null && pago.estado == "RECHAZADO")
+    {
+        claseMensaje = "alert-danger";
+        mensaje = "El pago fue rechazado. La reserva " + Model.codigoReserva + " sigue pendiente.";
+        textoCompra = "Pendiente de pago";
+        claseCompra = "estado-pendiente";
+        textoPago = "Rechazado";
+        clasePago = "estado-error";
+    }
+    else if (Model.estado == "CANCELADA" || Model.estado == "EXPIRADA")
+    {
+        claseMensaje = "alert-secondary";
+        mensaje = "La reserva " + Model.codigoReserva + " está " + Model.estado.ToLower() + ".";
+        textoReserva = Model.estado == "CANCELADA" ? "Cancelada" : "Expirada";
+        claseReserva = Model.estado == "CANCELADA" ? "estado-error" : "estado-neutro";
+        textoCompra = compra == null ? "Sin compra" : compra.estado == "ANULADA" ? "Anulada" : compra.estado;
+        textoPago = pago == null ? "Sin procesar" : pago.estado == "REVERSADO" ? "Reversado" : pago.estado == "RECHAZADO" ? "Rechazado" : pago.estado;
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Confirmación de compra o reserva</h1>
+            <p class="pantalla-subtitulo">Resultado de la operación de la reserva <span>@Model.codigoReserva</span></p>
+        </div>
+    </div>
+
+    <div id="mensajeResultado" class="alert @claseMensaje" role="status">@mensaje</div>
+
+    <div class="tarjeta-vip">
+        <div class="estados-operacion">
+            <div>
+                <span class="estado-titulo">Reserva</span>
+                <span id="estadoReserva" class="etiqueta-estado @claseReserva">@textoReserva</span>
+            </div>
+            <div>
+                <span class="estado-titulo">Compra</span>
+                <span id="estadoCompra" class="etiqueta-estado @claseCompra">@textoCompra</span>
+            </div>
+            <div>
+                <span class="estado-titulo">Pago</span>
+                <span id="estadoPago" class="etiqueta-estado @clasePago">@textoPago</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="tarjeta-vip">
+        <h2 class="tarjeta-titulo"><i class="bi bi-list-check"></i> Detalle</h2>
+        <div class="table-responsive">
+            <table class="table tabla-vip" id="tablaDetalle">
+                <thead>
+                    <tr>
+                        <th>Tramo</th>
+                        <th>Ruta</th>
+                        <th>Fecha</th>
+                        <th>Horario</th>
+                        <th>Pasajero</th>
+                        <th>Asiento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asignacion in asignaciones)
+                    {
+                        var pasajero = pasajeros.ContainsKey(asignacion.pasajeroId) ? pasajeros[asignacion.pasajeroId] : null;
+                        <tr>
+                            <td>@tramoPorVuelo[asignacion.vueloId]</td>
+                            @if (vuelos.ContainsKey(asignacion.vueloId))
+                            {
+                                var vuelo = vuelos[asignacion.vueloId];
+                                <td>@vuelo.ruta.origen.localidad → @vuelo.ruta.destino.localidad</td>
+                                <td>@dias[(int)vuelo.fechaOperacion.DayOfWeek] @vuelo.FechaTexto</td>
+                                <td>@vuelo.HorarioTexto</td>
+                            }
+                            else
+                            {
+                                <td colspan="3" class="text-muted">Vuelo no encontrado</td>
+                            }
+                            <td>@(pasajero == null ? "—" : pasajero.NombreCompleto)</td>
+                            <td>@Asignacion.CodigoAsiento(codigos, asignacion.vueloId, asignacion.numeroAsiento)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="resumen-lateral mt-3">
+            <dl>
+                <dt>Total</dt>
+                <dd>@total.ToString("N2") USD</dd>
+                <dt>Método</dt>
+                <dd id="metodoPago">@(pago == null ? "—" : (pago.metodoPago == "TARJETA_DEBITO" ? "Tarjeta de débito" : "Tarjeta de crédito") + " · " + pago.marcaTarjeta + " **** " + pago.ultimosCuatroDigitos)</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Reservacion" asp-action="Gestionar" asp-route-id="@Model._id" class="btn btn-outline-azul">Ver reserva</a>
+        @if (compra != null && compra.estado == "PAGADA" && comprobante != null)
+        {
+            <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@comprobante.numero" class="btn btn-dorado" id="btnComprobante">Consultar comprobante</a>
+        }
+        @if (Model.estado == "PENDIENTE")
+        {
+            <a asp-controller="Compra" asp-action="Pagar" asp-route-id="@Model._id" class="btn btn-dorado" id="btnPagar">@(pago == null ? "Pagar ahora" : "Reintentar pago")</a>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Volver al inicio</a>
+    </div>
+</div>

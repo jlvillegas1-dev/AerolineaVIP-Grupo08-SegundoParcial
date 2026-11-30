@@ -1,0 +1,95 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Aeronave>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Aeronaves";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Aeronaves</h1>
+            <p class="crud-subtitulo">Flota registrada de la aerolínea</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nueva aeronave</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Matricula) *@
+                            Matrícula
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.EstadoAeronaveCodigoNavigation) *@
+                            Estado
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.ModeloAeronave) *@
+                            Modelo
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.Matricula) *@
+                                @Html.DisplayFor(modelItem => item.matricula)
+                            </td>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.EstadoAeronaveCodigoNavigation.Codigo) *@
+                                @* @Html.DisplayFor(modelItem => item.EstadoAeronaveCodigoNavigation.Descripcion) *@
+                                @Html.DisplayFor(modelItem => item.estado)
+                            </td>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.ModeloAeronave.ModeloAeronaveId) *@
+                                @* @Html.DisplayFor(modelItem => item.ModeloAeronave.Nombre) *@
+                                @Html.DisplayFor(modelItem => item.modelo.fabricante) @Html.DisplayFor(modelItem => item.modelo.nombre)
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Actualizar"))
+                                {
+                                    @* <a asp-action="Edit" asp-route-id="@item.AeronaveId" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span> *@
+                                @* } *@
+                                @* <a asp-action="Details" asp-route-id="@item.AeronaveId" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a> *@
+                                    <a asp-action="Edit" asp-route-id="@item._id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@item._id" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Eliminar"))
+                                {
+                                    @* <span> | </span> <a asp-action="Delete" asp-route-id="@item.AeronaveId" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a> *@
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@item._id" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No hay aeronaves registradas.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

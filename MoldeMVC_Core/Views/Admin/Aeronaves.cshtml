@@ -1,0 +1,233 @@
+﻿@model List<MoldeMVC_Core.Models.Aeronave>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Administración de aeronaves";
+    bool verAeronaves = await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Ver");
+    bool crearAeronaves = await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Crear");
+    var proximos = ViewBag.Proximos as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var seleccionada = ViewBag.Seleccionada as MoldeMVC_Core.Models.Aeronave;
+    var vista = ViewBag.Vista as string ?? "consultar";
+    var estados = ViewBag.Estados as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
+    var mensaje = ViewBag.Mensaje as string;
+    var asientosNeutros = seleccionada == null ? new List<MoldeMVC_Core.Models.AsientoAeronave>() : seleccionada.asientos;
+    var asignacionesSeleccionada = new List<MoldeMVC_Core.Models.Vuelo>();
+
+    if (seleccionada != null)
+    {
+        asignacionesSeleccionada = proximos.Where(v => v.aeronave != null && v.aeronave.aeronaveId == seleccionada._id).ToList();
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Administración de aeronaves</h1>
+            <p class="pantalla-subtitulo">Flota de Embraer Phenom 300E, su distribución de asientos y sus asignaciones</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al panel</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert alert-info" role="status">@mensaje</div>
+    }
+
+    <div class="tarjeta-vip">
+        @if (crearAeronaves)
+        {
+            <div class="d-flex justify-content-end mb-3">
+                <a asp-controller="Aeronave" asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nueva aeronave</a>
+            </div>
+        }
+        <div class="table-responsive">
+            <table class="table tabla-vip table-hover" id="tablaAeronaves">
+                <thead>
+                    <tr>
+                        <th>Identificador</th>
+                        <th>Modelo</th>
+                        <th>Capacidad</th>
+                        <th>Estado</th>
+                        <th>Vuelos próximos</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var aeronave in Model)
+                    {
+                        <tr class="@(seleccionada != null && seleccionada._id == aeronave._id ? "table-active" : "")">
+                            <td class="fw-semibold">@aeronave.matricula</td>
+                            <td>@aeronave.modelo.fabricante @aeronave.modelo.nombre</td>
+                            <td>@aeronave.modelo.capacidadAsientos</td>
+                            <td class="celda-estado"><span class="etiqueta-estado @(aeronave.estado == "DISPONIBLE" ? "estado-exito" : "estado-neutro")">@(aeronave.estado == "DISPONIBLE" ? "Disponible" : "No disponible")</span></td>
+                            <td>@proximos.Count(v => v.aeronave != null && v.aeronave.aeronaveId == aeronave._id)</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="Admin" asp-action="Aeronaves" asp-route-id="@aeronave._id" asp-route-vista="consultar" asp-fragment="panelAeronave" class="btn btn-sm btn-outline-secondary">Consultar</a>
+                                <a asp-controller="Admin" asp-action="Aeronaves" asp-route-id="@aeronave._id" asp-route-vista="estado" asp-fragment="panelAeronave" class="btn btn-sm btn-outline-azul">Modificar estado</a>
+                                <a asp-controller="Admin" asp-action="Aeronaves" asp-route-id="@aeronave._id" asp-route-vista="asignaciones" asp-fragment="panelAeronave" class="btn btn-sm btn-outline-azul">Revisar asignaciones</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (seleccionada != null)
+    {
+        <div class="tarjeta-vip" id="panelAeronave">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                @if (vista == "estado")
+                {
+                    <h2 class="tarjeta-titulo mb-0"><i class="bi bi-pencil-square"></i> Modificar estado de @seleccionada.matricula</h2>
+                }
+                else if (vista == "asignaciones")
+                {
+                    <h2 class="tarjeta-titulo mb-0"><i class="bi bi-calendar-check"></i> Próximas asignaciones de @seleccionada.matricula</h2>
+                }
+                else
+                {
+                    <h2 class="tarjeta-titulo mb-0"><i class="bi bi-airplane"></i> Datos de @seleccionada.matricula</h2>
+                }
+                <a asp-controller="Admin" asp-action="Aeronaves" class="btn btn-sm btn-outline-secondary">Cerrar</a>
+            </div>
+
+            @if (vista == "estado")
+            {
+                <form asp-controller="Admin" asp-action="ActualizarAeronave" asp-route-id="@seleccionada._id" method="post" onsubmit="return validarAeronave()">
+                    <div class="mb-3">
+                        <label for="matricula" class="form-label">Matrícula / identificador <span class="obligatorio">*</span></label>
+                        <input id="matricula" name="matricula" class="form-control" maxlength="15" value="@seleccionada.matricula" aria-describedby="errorMatricula" />
+                        <div id="errorMatricula" class="text-danger small" role="alert"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="modelo" class="form-label">Modelo</label>
+                        <input id="modelo" class="form-control" value="@seleccionada.modelo.fabricante @seleccionada.modelo.nombre" readonly />
+                    </div>
+                    <div class="mb-3">
+                        <label for="capacidad" class="form-label">Capacidad</label>
+                        <input id="capacidad" class="form-control" value="@seleccionada.modelo.capacidadAsientos" readonly />
+                        <div class="form-text">Viene del modelo: máximo 7 asientos.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="estadoOperativo" class="form-label">Estado operativo <span class="obligatorio">*</span></label>
+                        <select id="estadoOperativo" name="estado" class="form-select" onchange="revisarEstado()" data-proximos="@asignacionesSeleccionada.Count">
+                            @foreach (var estado in estados)
+                            {
+                                <option value="@estado.codigo">@(estado.codigo == "DISPONIBLE" ? "Disponible" : "No disponible")</option>
+                            }
+                        </select>
+                    </div>
+                    <div id="mensajeAeronave" class="alert d-none" role="alert"></div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-dorado">Guardar</button>
+                        <a asp-controller="Admin" asp-action="Aeronaves" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            }
+            else if (vista == "asignaciones")
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-vip" id="tablaAsignaciones">
+                        <thead>
+                            <tr>
+                                <th>Vuelo</th>
+                                <th>Fecha</th>
+                                <th>Ruta</th>
+                                <th>Horario</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var vuelo in asignacionesSeleccionada)
+                            {
+                                <tr>
+                                    <td>@vuelo.CodigoTexto</td>
+                                    <td>@vuelo.FechaTexto</td>
+                                    <td>@vuelo.RutaTexto</td>
+                                    <td>@vuelo.HorarioTexto</td>
+                                    <td>@vuelo.estado</td>
+                                </tr>
+                            }
+                            @if (!asignacionesSeleccionada.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Sin vuelos asignados.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <a asp-controller="Admin" asp-action="Vuelos" class="btn btn-sm btn-outline-azul mt-2">Ir a la programación de vuelos</a>
+                @if (verAeronaves)
+                {
+                    <a asp-controller="Aeronave" asp-action="Index" class="btn btn-sm btn-outline-secondary mt-2">Mantenimiento de aeronaves</a>
+                }
+            }
+            else
+            {
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-6">Matrícula</dt>
+                            <dd class="col-sm-6">@seleccionada.matricula</dd>
+                            <dt class="col-sm-6">Modelo</dt>
+                            <dd class="col-sm-6">@seleccionada.modelo.fabricante @seleccionada.modelo.nombre</dd>
+                            <dt class="col-sm-6">Capacidad</dt>
+                            <dd class="col-sm-6">@seleccionada.modelo.capacidadAsientos asientos</dd>
+                            <dt class="col-sm-6">Estado operativo</dt>
+                            <dd class="col-sm-6">@(seleccionada.estado == "DISPONIBLE" ? "Disponible" : "No disponible")</dd>
+                            <dt class="col-sm-6">Vuelos próximos</dt>
+                            <dd class="col-sm-6">@asignacionesSeleccionada.Count</dd>
+                        </dl>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="mapa-consulta">
+                            <partial name="_MapaAsientos" model="asientosNeutros" />
+                        </div>
+                        <p class="text-muted small mt-3 mb-0">Código = fila (1 a 4, de la proa a la cola) + lado (D derecho, I izquierdo). No existe 1I porque esa posición es la puerta de acceso.</p>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        var estadoActual = "@(seleccionada == null ? "" : seleccionada.estado)";
+
+        if (document.getElementById("estadoOperativo")) {
+            document.getElementById("estadoOperativo").value = estadoActual;
+        }
+
+        function mensaje(clase, texto) {
+            var elemento = document.getElementById("mensajeAeronave");
+            elemento.className = texto ? "alert " + clase : "alert d-none";
+            elemento.textContent = texto;
+        }
+
+        function revisarEstado() {
+            var selector = document.getElementById("estadoOperativo");
+            var proximos = Number(selector.getAttribute("data-proximos"));
+            if (selector.value === "NO_DISPONIBLE" && proximos > 0) {
+                mensaje("alert-warning", "La aeronave tiene " + proximos + " vuelos asignados próximamente. Revise la programación antes de marcarla como no disponible.");
+            } else {
+                mensaje("", "");
+            }
+        }
+
+        function validarAeronave() {
+            var matricula = document.getElementById("matricula").value.trim().toUpperCase();
+            var error = !matricula ? "La matrícula es obligatoria." : matricula.length > 15 ? "Máximo 15 caracteres." : !/^[A-Z0-9-]+$/.test(matricula) ? "Usa solo letras, números y guiones." : "";
+            document.getElementById("errorMatricula").textContent = error;
+            return error === "";
+        }
+    </script>
+}

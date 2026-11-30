@@ -1,0 +1,36 @@
+﻿@page
+@model RegisterConfirmationModel
+@{
+    ViewData["Title"] = "Confirmación de registro";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-envelope-paper"></i></div>
+            <h3 class="fw-bold mb-1">Confirmación de registro</h3>
+            <p>Último paso para activar tu cuenta</p>
+        </div>
+        <div class="card-body p-4">
+            @{
+                if (@Model.DisplayConfirmAccountLink)
+                {
+                    <p class="text-muted">
+                        Esta aplicación todavía no tiene configurado un servicio real de envío de correos, consulta <a href="https://aka.ms/aspaccountconf">esta documentación</a> para saber cómo configurarlo.
+                        Normalmente este enlace se enviaría por correo: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Haz clic aquí para confirmar tu cuenta</a>
+                    </p>
+                }
+                else
+                {
+                    <p class="text-muted">
+                        Revisa tu correo electrónico para confirmar tu cuenta.
+                    </p>
+                }
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,301 @@
+﻿@model List<Microsoft.AspNetCore.Identity.IdentityUser>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    var soloReservas = !User.IsInRole("Superusuario") && !User.IsInRole("Administrador");
+    bool verPasajeros = await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Ver");
+    bool crearPasajeros = await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Crear");
+    bool crearReservas = await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Crear");
+    ViewData["Title"] = soloReservas ? "Consulta de reservas" : "Gestión de usuarios, pasajeros y reservas";
+    var rolesPorUsuario = ViewBag.RolesPorUsuario as Dictionary<string, IList<string>> ?? new Dictionary<string, IList<string>>();
+    var editables = ViewBag.Editables as List<string> ?? new List<string>();
+    var pasajeros = ViewBag.Pasajeros as List<MoldeMVC_Core.Models.Pasajero> ?? new List<MoldeMVC_Core.Models.Pasajero>();
+    var reservas = ViewBag.Reservas as List<MoldeMVC_Core.Models.Reserva> ?? new List<MoldeMVC_Core.Models.Reserva>();
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var compras = ViewBag.Compras as Dictionary<string, MoldeMVC_Core.Models.Compra> ?? new Dictionary<string, MoldeMVC_Core.Models.Compra>();
+    var nombresUsuarios = Model.ToDictionary(u => u.Id, u => u.UserName ?? u.Id);
+    var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p class="pantalla-subtitulo">Consulta y administra la información según los permisos de tu rol</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (soloReservas)
+            {
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al inicio</a>
+            }
+            else
+            {
+                <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al panel</a>
+            }
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs pestanas-vip mb-3" role="tablist">
+        @if (!soloReservas)
+        {
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pestanaUsuarios" type="button" role="tab" aria-controls="pestanaUsuarios" aria-selected="true">Usuarios</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestanaPasajeros" type="button" role="tab" aria-controls="pestanaPasajeros" aria-selected="false">Pasajeros</button>
+        </li>
+        }
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(soloReservas ? "active" : "")" data-bs-toggle="tab" data-bs-target="#pestanaReservas" type="button" role="tab" aria-controls="pestanaReservas" aria-selected="@(soloReservas ? "true" : "false")">Reservas</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        @if (!soloReservas)
+        {
+        <div class="tab-pane fade show active" id="pestanaUsuarios" role="tabpanel">
+            <div class="tarjeta-vip">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="buscarUsuarios" class="form-label">Buscar (opcional)</label>
+                        <input id="buscarUsuarios" class="form-control" placeholder="Usuario o correo…" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="rolUsuarios" class="form-label">Rol (opcional)</label>
+                        <select id="rolUsuarios" class="form-select">
+                            <option value="">Todos</option>
+                            <option>Superusuario</option>
+                            <option>Administrador</option>
+                            <option>Counter</option>
+                            <option>Pasajero</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaUsuarios', 'buscarUsuarios', 'rolUsuarios')">Consultar</button>
+                    </div>
+                </div>
+            </div>
+            <div class="tarjeta-vip">
+                <div class="table-responsive">
+                    <table class="table tabla-vip table-hover" id="tablaUsuarios">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Correo</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var usuario in Model)
+                            {
+                                var roles = rolesPorUsuario.ContainsKey(usuario.Id) ? rolesPorUsuario[usuario.Id] : new List<string>();
+                                var reservasUsuario = reservas.Where(r => r.usuarioId == usuario.Id).ToList();
+                                var pagadas = reservasUsuario.Count(r => compras.ContainsKey(r._id) && compras[r._id].estado == "PAGADA");
+                                var historial = reservasUsuario.Any() ? "Reservas " + string.Join(", ", reservasUsuario.Select(r => r.codigoReserva)) + " · " + pagadas + " compras pagadas" : "Sin operaciones comerciales";
+                                var bloqueado = usuario.LockoutEnd != null && usuario.LockoutEnd > DateTimeOffset.Now;
+                                <tr data-texto="@usuario.UserName @usuario.Email" data-filtro="@(string.Join(" ", roles))">
+                                    <td class="fw-semibold">@usuario.UserName</td>
+                                    <td>@usuario.Email</td>
+                                    <td>
+                                        @foreach (var rol in roles)
+                                        {
+                                            <span class="etiqueta-estado estado-info">@rol</span>
+                                        }
+                                    </td>
+                                    <td><span class="etiqueta-estado @(bloqueado ? "estado-error" : "estado-exito")">@(bloqueado ? "Bloqueado" : "Activo")</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="historial(this)" data-historial="@historial">Revisar historial</button>
+                                        @if (User.IsInRole("Superusuario") || User.IsInRole("Administrador"))
+                                        {
+                                            if (editables.Contains(usuario.Id))
+                                            {
+                                                <a asp-controller="Usuarios" asp-action="EditarRoles" asp-route-usuarioId="@usuario.Id" asp-route-origen="Gestion" class="btn btn-sm btn-outline-azul">Asignar rol</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-secondary small ms-2">Sin acceso</span>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="fila-vacia @(Model.Any() ? "d-none" : "")">
+                                <td colspan="5" class="text-center text-muted py-4">No se encontraron registros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="mensajeHistorial" class="alert alert-info mt-3 mb-0 d-none" role="status"></div>
+                <p class="text-muted small mt-3 mb-0">La asignación de roles se hace en «Gestión de Usuarios y roles», con los datos reales de Identity (SQL Server).</p>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="pestanaPasajeros" role="tabpanel">
+            <div class="tarjeta-vip">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="buscarPasajeros" class="form-label">Buscar (opcional)</label>
+                        <input id="buscarPasajeros" class="form-control" placeholder="Documento, nombres o apellidos…" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="tipoPasajeros" class="form-label">Tipo de documento (opcional)</label>
+                        <select id="tipoPasajeros" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="CEDULA">Cédula</option>
+                            <option value="PASAPORTE">Pasaporte</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaPasajeros', 'buscarPasajeros', 'tipoPasajeros')">Consultar</button>
+                        @if (crearPasajeros)
+                        {
+                            <a asp-controller="Pasajero" asp-action="Create" class="btn btn-outline-azul">Crear</a>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="tarjeta-vip">
+                <div class="table-responsive">
+                    <table class="table tabla-vip table-hover" id="tablaPasajeros">
+                        <thead>
+                            <tr>
+                                <th>Documento</th>
+                                <th>Nombres</th>
+                                <th>Apellidos</th>
+                                <th>Correo</th>
+                                @* <th>Estado</th> *@
+                                <th>Reservas</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pasajero in pasajeros)
+                            {
+                                var cantidadReservas = asignaciones.Where(a => a.pasajeroId == pasajero._id).Select(a => a.reservaId).Distinct().Count();
+                                <tr data-texto="@pasajero.numeroDocumento @pasajero.NombreCompleto" data-filtro="@pasajero.tipoDocumento.codigo">
+                                    <td><span class="small text-muted d-block">@pasajero.tipoDocumento.descripcion</span>@pasajero.numeroDocumento</td>
+                                    <td>@pasajero.nombres</td>
+                                    <td>@pasajero.apellidos</td>
+                                    <td>@(string.IsNullOrEmpty(pasajero.correo) ? "—" : pasajero.correo)</td>
+                                    <td>@cantidadReservas</td>
+                                    <td class="text-end text-nowrap">
+                                        @if (verPasajeros)
+                                        {
+                                            <a asp-controller="Pasajero" asp-action="Details" asp-route-id="@pasajero._id" class="btn btn-sm btn-outline-azul">Detalles</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="fila-vacia @(pasajeros.Any() ? "d-none" : "")">
+                                <td colspan="6" class="text-center text-muted py-4">No se encontraron registros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted small mt-3 mb-0">No se puede eliminar un pasajero que tiene reservas asociadas.</p>
+            </div>
+        </div>
+        }
+
+        <div class="tab-pane fade @(soloReservas ? "show active" : "")" id="pestanaReservas" role="tabpanel">
+            <div class="tarjeta-vip">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="buscarReservas" class="form-label">Buscar (opcional)</label>
+                        <input id="buscarReservas" class="form-control" placeholder="Código de reserva, usuario o documento…" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="estadoReservas" class="form-label">Estado (opcional)</label>
+                        <select id="estadoReservas" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="PENDIENTE">Pendiente</option>
+                            <option value="CONFIRMADA">Confirmada</option>
+                            <option value="CANCELADA">Cancelada</option>
+                            <option value="EXPIRADA">Expirada</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaReservasAdmin', 'buscarReservas', 'estadoReservas')">Consultar</button>
+                        @if (!soloReservas && crearReservas)
+                        {
+                            <a asp-controller="Reserva" asp-action="Create" class="btn btn-outline-azul">Crear</a>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="tarjeta-vip">
+                <div class="table-responsive">
+                    <table class="table tabla-vip table-hover" id="tablaReservasAdmin">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Usuario</th>
+                                <th>Fecha de viaje</th>
+                                <th>Ruta</th>
+                                <th>Reserva</th>
+                                <th>Compra</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reserva in reservas)
+                            {
+                                var usuario = nombresUsuarios.ContainsKey(reserva.usuarioId) ? nombresUsuarios[reserva.usuarioId] : reserva.usuarioId;
+                                var vuelosReserva = asignaciones.Where(a => a.reservaId == reserva._id).Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).OrderBy(v => v.Salida).ToList();
+                                var compra = compras.ContainsKey(reserva._id) ? compras[reserva._id] : null;
+                                var documentos = string.Join(" ", pasajeros.Where(p => asignaciones.Any(a => a.reservaId == reserva._id && a.pasajeroId == p._id)).Select(p => p.numeroDocumento));
+                                <tr data-texto="@reserva.codigoReserva @usuario @documentos" data-filtro="@reserva.estado">
+                                    <td class="fw-semibold">@reserva.codigoReserva</td>
+                                    <td>@usuario</td>
+                                    <td>@(vuelosReserva.Any() ? vuelosReserva[0].FechaTexto : "—")</td>
+                                    <td>@Vuelo.TextoRuta(vuelosReserva)</td>
+                                    <td><span class="etiqueta-estado @(reserva.estado == "CONFIRMADA" ? "estado-exito" : reserva.estado == "PENDIENTE" ? "estado-pendiente" : reserva.estado == "CANCELADA" ? "estado-error" : "estado-neutro")">@(textosReserva.ContainsKey(reserva.estado) ? textosReserva[reserva.estado] : reserva.estado)</span></td>
+                                    <td>@(compra == null ? "Sin compra" : compra.estado == "PAGADA" ? "Pagada" : compra.estado == "ANULADA" ? "Anulada" : "Pendiente de pago")</td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-controller="Reservacion" asp-action="Gestionar" asp-route-id="@reserva._id" class="btn btn-sm btn-outline-azul">Ver detalle</a>
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="fila-vacia @(reservas.Any() ? "d-none" : "")">
+                                <td colspan="7" class="text-center text-muted py-4">No se encontraron registros.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function consultar(idTabla, idBuscar, idFiltro) {
+            var texto = document.getElementById(idBuscar).value.trim().toLowerCase();
+            var filtro = document.getElementById(idFiltro).value;
+            var visibles = 0;
+            document.querySelectorAll("#" + idTabla + " tbody tr[data-texto]").forEach(function (fila) {
+                var mostrar = (!texto || fila.getAttribute("data-texto").toLowerCase().indexOf(texto) !== -1) &&
+                    (!filtro || fila.getAttribute("data-filtro").split(" ").indexOf(filtro) !== -1);
+                fila.classList.toggle("d-none", !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+            document.querySelector("#" + idTabla + " .fila-vacia").classList.toggle("d-none", visibles > 0);
+        }
+
+        function historial(boton) {
+            var fila = boton.closest("tr");
+            var mensaje = document.getElementById("mensajeHistorial");
+            mensaje.textContent = "Historial de " + fila.cells[0].textContent + ": " + boton.getAttribute("data-historial") + ".";
+            mensaje.classList.remove("d-none");
+        }
+    </script>
+}

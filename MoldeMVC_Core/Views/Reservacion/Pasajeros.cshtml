@@ -1,0 +1,151 @@
+﻿@model List<MoldeMVC_Core.Models.Pasajero>
+
+@{
+    ViewData["Title"] = "Datos de los pasajeros";
+    var vuelos = ViewBag.Vuelos as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var asientos = ViewBag.Asientos as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var cantidad = (int)ViewBag.Cantidad;
+    var opcion = ViewBag.Opcion as string ?? "";
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Registro de datos del pasajero</h1>
+            <p class="pantalla-subtitulo">Ingresa los datos de cada persona que viaja</p>
+        </div>
+    </div>
+
+    <partial name="_PasosCompra" model="2" />
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form id="formPasajeros" asp-controller="Reservacion" asp-action="Pasajeros" method="post" onsubmit="return validarPasajeros()">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="accordion" id="bloquesPasajeros">
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        var textoAsientos = new List<string>();
+                        for (var t = 1; t <= vuelos.Count; t++)
+                        {
+                            textoAsientos.Add(asientos.ContainsKey(t + "-" + (i + 1)) ? asientos[t + "-" + (i + 1)] : "—");
+                        }
+
+                        <div class="accordion-item bloque-pasajero mb-3 border-0 shadow-sm rounded-3 overflow-hidden" data-pasajero="@i">
+                            <h2 class="accordion-header" id="encabezado@(i)">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#cuerpo@(i)" aria-expanded="true" aria-controls="cuerpo@(i)">
+                                    <span class="me-3 fw-semibold">Pasajero @(i + 1) · Asiento @(string.Join(" / ", textoAsientos))</span>
+                                </button>
+                            </h2>
+                            <div id="cuerpo@(i)" class="accordion-collapse collapse show" aria-labelledby="encabezado@(i)">
+                                <div class="accordion-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label asp-for="@Model[i].tipoDocumento.codigo" class="form-label">Tipo de documento <span class="obligatorio">*</span></label>
+                                            <select asp-for="@Model[i].tipoDocumento.codigo" class="form-select" asp-items="ViewBag.Tipos"></select>
+                                            <span asp-validation-for="@Model[i].tipoDocumento.codigo" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="@Model[i].numeroDocumento" class="form-label">Número de documento <span class="obligatorio">*</span></label>
+                                            <input asp-for="@Model[i].numeroDocumento" class="form-control" placeholder="Cédula: 10 dígitos" maxlength="20" />
+                                            <span asp-validation-for="@Model[i].numeroDocumento" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="@Model[i].nombres" class="form-label">Nombres <span class="obligatorio">*</span></label>
+                                            <input asp-for="@Model[i].nombres" class="form-control" maxlength="100" />
+                                            <span asp-validation-for="@Model[i].nombres" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="@Model[i].apellidos" class="form-label">Apellidos <span class="obligatorio">*</span></label>
+                                            <input asp-for="@Model[i].apellidos" class="form-control" maxlength="100" />
+                                            <span asp-validation-for="@Model[i].apellidos" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label asp-for="@Model[i].fechaNacimiento" class="form-label">Fecha de nacimiento (opcional)</label>
+                                            <input asp-for="@Model[i].fechaNacimiento" class="form-control" />
+                                            <span asp-validation-for="@Model[i].fechaNacimiento" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label asp-for="@Model[i].correo" class="form-label">Correo (opcional)</label>
+                                            <input asp-for="@Model[i].correo" class="form-control" placeholder="correo@@ejemplo.com" maxlength="256" />
+                                            <span asp-validation-for="@Model[i].correo" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label asp-for="@Model[i].telefono" class="form-label">Teléfono (opcional)</label>
+                                            <input asp-for="@Model[i].telefono" class="form-control" placeholder="0990000000" maxlength="20" />
+                                            <span asp-validation-for="@Model[i].telefono" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" id="btnContinuar" class="btn btn-dorado">Continuar</button>
+                    @if (vuelos.Any())
+                    {
+                        <a asp-controller="Reservacion" asp-action="SeleccionAsiento" asp-route-id="@opcion" asp-route-pasajeros="@cantidad" class="btn btn-outline-secondary" id="btnRegresar">Regresar a asientos</a>
+                    }
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="tarjeta-vip resumen-lateral">
+                <h2 class="tarjeta-titulo"><i class="bi bi-receipt"></i> Resumen</h2>
+                <dl>
+                    <dt>Ruta</dt>
+                    <dd>@Vuelo.TextoRuta(vuelos)</dd>
+                    <dt>Fecha</dt>
+                    <dd>@(vuelos.Any() ? dias[(int)vuelos[0].fechaOperacion.DayOfWeek] + " " + vuelos[0].FechaTexto : "—")</dd>
+                    <dt>Vuelo</dt>
+                    <dd>@(string.Join(" · ", vuelos.Select(v => v.CodigoTexto)))</dd>
+                    <dt>Tramos</dt>
+                    <dd>@vuelos.Count</dd>
+                    <dt>Pasajeros</dt>
+                    <dd>@cantidad</dd>
+                    <dt>Asientos</dt>
+                    <dd>@(string.Join(" · ", asientos.OrderBy(a => a.Key).Select(a => a.Value)))</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var cantidad = @Model.Count;
+
+        function validarPasajeros() {
+            var formulario = document.getElementById("formPasajeros");
+            var documentos = [];
+
+            for (var i = 0; i < cantidad; i++) {
+                var tipo = formulario.elements["[" + i + "].tipoDocumento.codigo"].value;
+                var documento = formulario.elements["[" + i + "].numeroDocumento"].value.trim();
+
+                if (tipo === "CEDULA" && documento !== "" && !validarCedulaJS(documento)) {
+                    alert("Pasajero " + (i + 1) + ": cédula inválida " + documento);
+                    return false;
+                }
+
+                if (documento !== "" && documentos.indexOf(tipo + "-" + documento) !== -1) {
+                    alert("Pasajero " + (i + 1) + ": este documento ya está registrado para otro pasajero de esta reserva.");
+                    return false;
+                }
+
+                documentos.push(tipo + "-" + documento);
+            }
+
+            return true;
+        }
+    </script>
+}

@@ -1,0 +1,162 @@
+﻿.hero-vip {
+    background: radial-gradient(circle at 85% 15%, rgba(184, 146, 90, .45) 0%, rgba(184, 146, 90, 0) 45%),
+                linear-gradient(135deg, #0b1f3a 0%, #1c3d6e 65%, #2a4f86 100%);
+    color: #fff;
+    border-radius: 1.5rem;
+    padding: 4rem 2rem 3rem 2rem;
+    margin-top: 1rem;
+    box-shadow: 0 1rem 2.5rem rgba(11, 31, 58, .25);
+}
+
+    .hero-vip h1 {
+        font-weight: 700;
+        letter-spacing: .5px;
+    }
+
+    .hero-vip .lead {
+        color: #e6d3b3;
+    }
+
+.busqueda-vip {
+    background: #fff;
+    color: #212529;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .25);
+}
+
+    .busqueda-vip .form-label {
+        color: #0b1f3a;
+        font-size: .9rem;
+    }
+
+    .busqueda-vip .btn {
+        white-space: nowrap;
+        padding-top: .55rem;
+        padding-bottom: .55rem;
+    }
+
+.btn-dorado {
+    background-color: #b8925a;
+    border-color: #b8925a;
+    color: #fff;
+}
+
+    .btn-dorado:hover {
+        background-color: #9c7843;
+        border-color: #9c7843;
+        color: #fff;
+    }
+
+.seccion-etiqueta {
+    display: inline-block;
+    color: #9c7843;
+    background-color: #f4ede2;
+    border-radius: 50rem;
+    padding: .25rem .9rem;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: .6rem;
+}
+
+.seccion-titulo h3 {
+    color: #0b1f3a;
+}
+
+.ruta-vip {
+    border: 0;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background: #fff;
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .08);
+    border-top: 4px solid #b8925a;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+    .ruta-vip:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 .85rem 2rem rgba(11, 31, 58, .15);
+    }
+
+    .ruta-vip h5 {
+        color: #0b1f3a;
+    }
+
+.ruta-codigos {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #0b1f3a;
+    letter-spacing: .05em;
+    margin-bottom: .75rem;
+}
+
+    .ruta-codigos .bi {
+        color: #b8925a;
+        font-size: 1.25rem;
+    }
+
+.ruta-dias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+    .ruta-dias span {
+        background-color: #e9eef6;
+        color: #1c3d6e;
+        border-radius: 50rem;
+        padding: .2rem .75rem;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+.beneficio-vip {
+    background: #fff;
+    border-radius: 1rem;
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .08);
+}
+
+    .beneficio-vip h5 {
+        font-weight: 700;
+        color: #0b1f3a;
+        margin-top: 1rem;
+    }
+
+    .beneficio-vip p {
+        color: #6c757d;
+        margin-bottom: 0;
+    }
+
+.beneficio-icono {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0b1f3a 0%, #1c3d6e 100%);
+    color: #e6d3b3;
+    font-size: 1.75rem;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+    background: #b8925a;
+    border-color: #b8925a;
+}
+
+.flatpickr-day.today {
+    border-color: #0b1f3a;
+}
+
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.flatpickr-disabled:hover {
+    color: #c8c8c8;
+}

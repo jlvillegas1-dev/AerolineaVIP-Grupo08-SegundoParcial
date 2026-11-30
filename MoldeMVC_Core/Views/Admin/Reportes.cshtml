@@ -1,0 +1,243 @@
+﻿@model List<MoldeMVC_Core.Models.Vuelo>
+
+@{
+    ViewData["Title"] = "Consultas y reportes";
+    var reservas = ViewBag.Reservas as List<MoldeMVC_Core.Models.Reserva> ?? new List<MoldeMVC_Core.Models.Reserva>();
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var compras = ViewBag.Compras as List<MoldeMVC_Core.Models.Compra> ?? new List<MoldeMVC_Core.Models.Compra>();
+    var desde = ViewBag.Desde as string ?? "";
+    var hasta = ViewBag.Hasta as string ?? "";
+    var codigosReserva = reservas.ToDictionary(r => r._id, r => r.codigoReserva ?? "");
+    var rutas = Model.Select(v => v.RutaTexto).Distinct().OrderBy(r => r).ToList();
+    var matriculas = Model.Where(v => v.aeronave != null).Select(v => v.aeronave == null ? "" : v.aeronave.matricula).Distinct().OrderBy(m => m).ToList();
+    var estadosReserva = new[] { "CONFIRMADA", "PENDIENTE", "CANCELADA", "EXPIRADA" };
+    var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Consultas y reportes administrativos</h1>
+            <p class="pantalla-subtitulo">Consultas tabulares de ocupación, reservas y compras</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (User.IsInRole("Superusuario") || User.IsInRole("Administrador"))
+            {
+                <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al panel</a>
+            }
+            else
+            {
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al inicio</a>
+            }
+        </div>
+    </div>
+
+    <div class="tarjeta-vip">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="consulta" class="form-label">Consulta <span class="obligatorio">*</span></label>
+                <select id="consulta" class="form-select">
+                    <option value="ocupacion">Ocupación por vuelo</option>
+                    <option value="reservas">Reservas por estado</option>
+                    <option value="compras">Compras y pagos</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="fechaDesde" class="form-label">Fecha desde <span class="obligatorio">*</span></label>
+                <input type="date" id="fechaDesde" class="form-control" value="@desde" />
+            </div>
+            <div class="col-md-4">
+                <label for="fechaHasta" class="form-label">Fecha hasta <span class="obligatorio">*</span></label>
+                <input type="date" id="fechaHasta" class="form-control" value="@hasta" />
+            </div>
+            <div class="col-md-4">
+                <label for="filtroRuta" class="form-label">Ruta (opcional)</label>
+                <select id="filtroRuta" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var ruta in rutas)
+                    {
+                        <option>@ruta</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="filtroAeronave" class="form-label">Aeronave (opcional)</label>
+                <select id="filtroAeronave" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var matricula in matriculas)
+                    {
+                        <option>@matricula</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="filtroEstado" class="form-label">Estado (opcional)</label>
+                <select id="filtroEstado" class="form-select">
+                    <option value="">Todos</option>
+                    <option>PROGRAMADO</option>
+                    <option>CONFIRMADO</option>
+                    <option>CANCELADO</option>
+                    <option>COMPLETADO</option>
+                    <option>APROBADO</option>
+                    <option>RECHAZADO</option>
+                    <option>REVERSADO</option>
+                </select>
+            </div>
+        </div>
+        <div id="errorFiltros" class="text-danger small mt-2" role="alert"></div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-dorado" onclick="consultar()"><i class="bi bi-search"></i> Consultar</button>
+            <a asp-controller="Admin" asp-action="Reportes" class="btn btn-outline-azul"><i class="bi bi-arrow-clockwise"></i> Actualizar resultados</a>
+        </div>
+    </div>
+
+    <div class="tarjeta-vip">
+        <p class="text-muted small" id="fechaCorte">Datos con corte al @ViewBag.Hora.</p>
+
+        <div class="table-responsive resultado" id="resultadoOcupacion">
+            <table class="table tabla-vip table-hover">
+                <thead>
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Aeronave</th>
+                        <th>Capacidad</th>
+                        <th>Ocupados</th>
+                        <th>Disponibles</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vuelo in Model)
+                    {
+                        <tr data-fecha="@vuelo.fechaOperacion.ToString("yyyy-MM-dd")" data-ruta="@vuelo.RutaTexto" data-aeronave="@(vuelo.aeronave == null ? "" : vuelo.aeronave.matricula)" data-estado="@vuelo.estado">
+                            <td class="fw-semibold">@vuelo.CodigoTexto</td>
+                            <td>@vuelo.FechaTexto</td>
+                            <td>@vuelo.RutaTexto</td>
+                            <td>@(vuelo.aeronave == null ? "Sin asignar" : vuelo.aeronave.matricula)</td>
+                            <td>@(vuelo.Capacidad ?? 0)</td>
+                            <td>@vuelo.AsientosOcupados</td>
+                            <td>@(vuelo.AsientosDisponibles ?? 0)</td>
+                            <td>@vuelo.estado</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="small text-muted mb-0">Disponibles = Capacidad − Ocupados (asientos reservados u ocupados).</p>
+        </div>
+
+        <div class="table-responsive resultado d-none" id="resultadoReservas">
+            <table class="table tabla-vip">
+                <thead>
+                    <tr>
+                        <th>Estado de la reserva</th>
+                        <th>Reservas</th>
+                        <th>Pasajeros</th>
+                        <th>Porcentaje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var estado in estadosReserva)
+                    {
+                        var reservasEstado = reservas.Where(r => r.estado == estado).Select(r => r._id).ToList();
+                        var pasajerosEstado = asignaciones.Where(a => reservasEstado.Contains(a.reservaId)).Select(a => a.reservaId + a.pasajeroId).Distinct().Count();
+                        <tr>
+                            <td class="fw-semibold">@textosReserva[estado]</td>
+                            <td>@reservasEstado.Count</td>
+                            <td>@pasajerosEstado</td>
+                            <td>@(reservas.Count == 0 ? "0 %" : (reservasEstado.Count * 100.0 / reservas.Count).ToString("N0") + " %")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="small text-muted mb-0">Porcentaje = reservas del estado ÷ total de reservas registradas.</p>
+        </div>
+
+        <div class="table-responsive resultado d-none" id="resultadoCompras">
+            <table class="table tabla-vip table-hover">
+                <thead>
+                    <tr>
+                        <th>Reserva</th>
+                        <th>Fecha</th>
+                        <th>Importe</th>
+                        <th>Medio de pago</th>
+                        <th>Código de operación</th>
+                        <th>Estado del pago</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var compra in compras)
+                    {
+                        foreach (var pago in compra.pagos)
+                        {
+                            <tr data-fecha="@pago.fechaPago.ToString("yyyy-MM-dd")" data-estado="@pago.estado">
+                                <td class="fw-semibold">@(codigosReserva.ContainsKey(compra.reservaId) ? codigosReserva[compra.reservaId] : "—")</td>
+                                <td>@pago.fechaPago.ToString("dd/MM/yyyy")</td>
+                                <td>@pago.importe.ToString("N2") USD</td>
+                                <td>@pago.marcaTarjeta **** @pago.ultimosCuatroDigitos</td>
+                                <td>@pago.codigoOperacion</td>
+                                <td>@pago.estado</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            <p class="small text-muted mb-0">Solo se registran la marca y los últimos 4 dígitos de la tarjeta; nunca el número completo.</p>
+        </div>
+
+        <div id="sinResultados" class="text-center text-muted py-4 d-none">No hay resultados para los filtros seleccionados.</div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function consultar() {
+            var consulta = document.getElementById("consulta").value;
+            var desde = document.getElementById("fechaDesde").value;
+            var hasta = document.getElementById("fechaHasta").value;
+            var ruta = document.getElementById("filtroRuta").value;
+            var aeronave = document.getElementById("filtroAeronave").value;
+            var estado = document.getElementById("filtroEstado").value;
+            var error = "";
+
+            if (!desde || !hasta) {
+                error = "Las fechas desde y hasta son obligatorias.";
+            } else if (hasta < desde) {
+                error = "La fecha hasta no puede ser anterior a la fecha desde.";
+            } else if ((new Date(hasta) - new Date(desde)) / 86400000 > 366) {
+                error = "El rango no puede superar 366 días.";
+            }
+            document.getElementById("errorFiltros").textContent = error;
+            if (error) {
+                return;
+            }
+
+            var ids = { ocupacion: "resultadoOcupacion", reservas: "resultadoReservas", compras: "resultadoCompras" };
+            Object.keys(ids).forEach(function (clave) {
+                document.getElementById(ids[clave]).classList.toggle("d-none", clave !== consulta);
+            });
+
+            var visibles = 0;
+            var filas = document.querySelectorAll("#" + ids[consulta] + " tbody tr");
+            filas.forEach(function (fila) {
+                var fecha = fila.getAttribute("data-fecha");
+                var mostrar = (!fecha || (fecha >= desde && fecha <= hasta)) &&
+                    (!ruta || !fila.hasAttribute("data-ruta") || fila.getAttribute("data-ruta") === ruta) &&
+                    (!aeronave || !fila.hasAttribute("data-aeronave") || fila.getAttribute("data-aeronave") === aeronave) &&
+                    (!estado || !fila.hasAttribute("data-estado") || fila.getAttribute("data-estado") === estado);
+                fila.classList.toggle("d-none", !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+            document.getElementById("sinResultados").classList.toggle("d-none", visibles > 0);
+        }
+
+        consultar();
+    </script>
+}

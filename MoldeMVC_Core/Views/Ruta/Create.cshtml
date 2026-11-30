@@ -1,0 +1,58 @@
+﻿@model MoldeMVC_Core.Models.Ruta
+
+@{
+    ViewData["Title"] = "Nueva ruta";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Nueva ruta</h1>
+            <p class="crud-subtitulo">Registra una ruta entre dos aeropuertos</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta crud-formulario">
+        <h4>Ruta</h4>
+        <hr />
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="origen.aeropuertoId" class="control-label">Origen</label>
+                <select asp-for="origen.aeropuertoId" class="form-select" asp-items="ViewBag.origen">
+                    <option value="">Seleccione</option>
+                </select>
+                <span asp-validation-for="origen.aeropuertoId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="destino.aeropuertoId" class="control-label">Destino</label>
+                <select asp-for="destino.aeropuertoId" class="form-select" asp-items="ViewBag.destino">
+                    <option value="">Seleccione</option>
+                </select>
+                <span asp-validation-for="destino.aeropuertoId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="tarifaReferencial" class="control-label"></label>
+                <input asp-for="tarifaReferencial" type="number" min="1" step="1" class="form-control" placeholder="450" />
+                <span asp-validation-for="tarifaReferencial" class="text-danger"></span>
+            </div>
+            <div class="form-group form-check">
+                <label class="form-check-label">
+                    <input class="form-check-input" asp-for="activa" /> @Html.DisplayNameFor(model => model.activa)
+                </label>
+            </div>
+            <p class="form-text">Las frecuencias (días y horarios) se registran después, en el mantenimiento de Frecuencias.</p>
+            <div class="form-group">
+                <input type="submit" value="Guardar" class="btn btn-dorado rounded-pill px-4" />
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

@@ -1,0 +1,119 @@
+﻿@model MoldeMVC_Core.Models.Reserva
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de reserva";
+    var usuarios = ViewBag.Usuarios as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de reserva</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Reserva</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                Código de reserva
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.codigoReserva)
+            </dd>
+            <dt class="col-sm-3">
+                Usuario
+            </dt>
+            <dd class="col-sm-9">
+                @(Model != null && usuarios.ContainsKey(Model.usuarioId) ? usuarios[Model.usuarioId] : Model?.usuarioId)
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de creación
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.fechaCreacion)
+            </dd>
+            <dt class="col-sm-3">
+                Fecha de expiración
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.fechaExpiracion)
+            </dd>
+            <dt class="col-sm-3">
+                Estado
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.estado)
+            </dd>
+            <dt class="col-sm-3">
+                Motivo de cancelación
+            </dt>
+            <dd class="col-sm-9">
+                @(string.IsNullOrEmpty(Model?.motivoCancelacion) ? "—" : Model.motivoCancelacion)
+            </dd>
+        </dl>
+
+        <h5 class="mt-4">Pasajeros y asientos</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Pasajero</th>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Asiento</th>
+                        <th>Estado</th>
+                        <th>Check-in</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asignacion in asignaciones)
+                    {
+                        <tr>
+                            <td>@(pasajeros.ContainsKey(asignacion.pasajeroId) ? pasajeros[asignacion.pasajeroId].NombreCompleto : "—")</td>
+                            @if (vuelos.ContainsKey(asignacion.vueloId))
+                            {
+                                var vuelo = vuelos[asignacion.vueloId];
+                                <td>@vuelo.CodigoTexto</td>
+                                <td>@vuelo.FechaTexto</td>
+                                <td>@vuelo.RutaTexto</td>
+                            }
+                            else
+                            {
+                                <td colspan="3" class="text-muted">Vuelo no encontrado</td>
+                            }
+                            <td>@asignacion.numeroAsiento</td>
+                            <td>@asignacion.estado</td>
+                            <td>@(asignacion.checkIn == null ? "—" : asignacion.checkIn.estado)</td>
+                        </tr>
+                    }
+                    @if (!asignaciones.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">La reserva no tiene asientos asignados.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model?._id" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>

@@ -1,0 +1,309 @@
+﻿@model List<MoldeMVC_Core.Models.Vuelo>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Administración de vuelos e itinerarios";
+    bool verVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Ver");
+    bool editarVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Actualizar");
+    bool verItinerarios = await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Ver");
+    bool verTramos = await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Ver");
+    var rutas = ViewBag.Rutas as List<MoldeMVC_Core.Models.Ruta> ?? new List<MoldeMVC_Core.Models.Ruta>();
+    var itinerarios = ViewBag.Itinerarios as List<MoldeMVC_Core.Models.Itinerario> ?? new List<MoldeMVC_Core.Models.Itinerario>();
+    var vuelosTramos = ViewBag.VuelosTramos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var desde = ViewBag.Desde as string ?? "";
+    var hasta = ViewBag.Hasta as string ?? "";
+    var rutaElegida = ViewBag.Ruta as string ?? "";
+    var estadoElegido = ViewBag.Estado as string ?? "";
+    var mensaje = ViewBag.Mensaje as string;
+    var error = ViewBag.Error as string;
+    var estados = new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Administración de vuelos e itinerarios</h1>
+            <p class="pantalla-subtitulo">Programación aprobada, asignación de aeronaves y estados de los vuelos</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-light rounded-pill px-4">Volver al panel</a>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs pestanas-vip mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pestanaVuelos" type="button" role="tab" aria-controls="pestanaVuelos" aria-selected="true">Vuelos por fecha</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestanaFrecuencias" type="button" role="tab" aria-controls="pestanaFrecuencias" aria-selected="false">Frecuencias aprobadas</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pestanaItinerarios" type="button" role="tab" aria-controls="pestanaItinerarios" aria-selected="false">Itinerarios y tramos</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="pestanaVuelos" role="tabpanel">
+            <div class="tarjeta-vip">
+                <form id="formFiltro" asp-controller="Admin" asp-action="Vuelos" method="get" onsubmit="return rangoValido()">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="filtroDesde" class="form-label">Fecha desde <span class="obligatorio">*</span></label>
+                            <input type="date" id="filtroDesde" name="desde" class="form-control" value="@desde" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filtroHasta" class="form-label">Fecha hasta <span class="obligatorio">*</span></label>
+                            <input type="date" id="filtroHasta" name="hasta" class="form-control" value="@hasta" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filtroRuta" class="form-label">Ruta (opcional)</label>
+                            <select id="filtroRuta" name="ruta" class="form-select">
+                                <option value="">Todas</option>
+                                @foreach (var ruta in rutas)
+                                {
+                                    var valor = ruta.origen.codigoIATA + "-" + ruta.destino.codigoIATA;
+                                    <option value="@valor">@ruta.RutaTexto</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filtroEstado" class="form-label">Estado (opcional)</label>
+                            <select id="filtroEstado" name="estado" class="form-select">
+                                <option value="">Todos</option>
+                                @foreach (var estado in estados)
+                                {
+                                    <option value="@estado">@estado</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div id="errorRango" class="text-danger small mt-2" role="alert">@error</div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" class="btn btn-dorado"><i class="bi bi-funnel"></i> Filtrar</button>
+                        <button type="button" class="btn btn-outline-azul" onclick="generarVuelos()"><i class="bi bi-calendar-plus"></i> Generar vuelos</button>
+                    </div>
+                </form>
+                <form id="formGenerar" asp-controller="Admin" asp-action="GenerarVuelos" method="post">
+                    <input type="hidden" id="generarDesde" name="desde" />
+                    <input type="hidden" id="generarHasta" name="hasta" />
+                </form>
+                @if (!string.IsNullOrEmpty(mensaje))
+                {
+                    <div id="mensajeVuelos" class="alert alert-info mt-3 mb-0" role="status">@mensaje</div>
+                }
+            </div>
+
+            <div class="tarjeta-vip">
+                <div class="table-responsive">
+                    <table class="table tabla-vip table-hover" id="tablaVuelos">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Fecha</th>
+                                <th>Ruta</th>
+                                <th>Horario</th>
+                                <th>Aeronave</th>
+                                <th>Estado</th>
+                                <th>Disp.</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* @foreach (var vuelo in vuelos) *@
+                            @* { *@
+                            @foreach (var vuelo in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@vuelo.CodigoTexto</td>
+                                    <td>@vuelo.FechaTexto</td>
+                                    <td>@vuelo.RutaTexto</td>
+                                    <td class="text-nowrap">@vuelo.HorarioTexto</td>
+                                    <td class="celda-aeronave">@(vuelo.aeronave == null ? "Sin asignar" : vuelo.aeronave.matricula)</td>
+                                    <td class="celda-estado">@vuelo.estado</td>
+                                    <td><span class="badge @vuelo.ClaseDisponibilidad">@vuelo.DisponibilidadTexto</span></td>
+                                    <td class="text-end text-nowrap">
+                                        @if (editarVuelos && vuelo.estado != "COMPLETADO")
+                                        {
+                                            <a asp-controller="Vuelo" asp-action="Edit" asp-route-id="@vuelo._id" class="btn btn-sm btn-outline-azul">Editar</a>
+                                        }
+                                        @if (verVuelos)
+                                        {
+                                            <a asp-controller="Vuelo" asp-action="Details" asp-route-id="@vuelo._id" class="btn btn-sm btn-outline-secondary">Detalles</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (!Model.Any())
+                            {
+                                <tr id="filaVacia">
+                                    <td colspan="8" class="text-center text-muted py-4">No hay vuelos programados en el rango seleccionado. Use «Generar vuelos» para programarlos.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (editarVuelos)
+                {
+                    <p class="text-muted small mb-0 mt-2">«Editar» abre el mantenimiento del vuelo, que valida el día de operación, la disponibilidad de la aeronave y los conflictos de horario.</p>
+                }
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="pestanaFrecuencias" role="tabpanel">
+            <div class="tarjeta-vip">
+                <div class="table-responsive">
+                    <table class="table tabla-vip">
+                        <thead>
+                            <tr>
+                                <th>Ruta</th>
+                                <th>Días de operación</th>
+                                <th>Salida</th>
+                                <th>Llegada</th>
+                                <th>Tarifa</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ruta in rutas)
+                            {
+                                var horarios = ruta.frecuencias.OrderBy(f => f.horaSalida).Select(f => f.horaSalida + "|" + f.horaLlegada).Distinct().ToList();
+                                foreach (var horario in horarios)
+                                {
+                                    var grupo = ruta.frecuencias.Where(f => f.horaSalida + "|" + f.horaLlegada == horario).OrderBy(f => f.diaSemana).ToList();
+                                    var frecuencia = grupo[0];
+                                    var activa = ruta.activa && !grupo.Any(f => !f.activa);
+                                    <tr>
+                                        <td class="fw-semibold">@ruta.origen.localidad → @ruta.destino.localidad</td>
+                                        <td>@(string.Join(" · ", grupo.Select(f => f.DiaTexto)))</td>
+                                        <td>@frecuencia.horaSalida.Substring(0, 5)</td>
+                                        <td>@frecuencia.horaLlegada.Substring(0, 5)</td>
+                                        <td>@ruta.tarifaReferencial.ToString("N2") USD</td>
+                                        <td><span class="etiqueta-estado @(activa ? "estado-exito" : "estado-neutro")">@(activa ? "Activa" : "Inactiva")</span></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="pestanaItinerarios" role="tabpanel">
+            <div class="tarjeta-vip">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="tarjeta-titulo mb-1"><i class="bi bi-signpost-split"></i> Itinerarios del rango seleccionado</h2>
+                        <span class="text-muted small">Ida y retorno desde Quito; el dominical a Galápagos tiene cuatro tramos con escala en Guayaquil</span>
+                    </div>
+                    @if (verItinerarios)
+                    {
+                        <a asp-controller="Itinerario" asp-action="Index" class="btn btn-sm btn-outline-azul">Mantenimiento de itinerarios</a>
+                    }
+                </div>
+                <div class="table-responsive">
+                    <table class="table tabla-vip">
+                        <thead>
+                            <tr>
+                                @* <th>Horario</th> *@
+                                <th>Referencia</th>
+                                <th>Nombre</th>
+                                <th>Estado</th>
+                                <th>Tramos</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var itinerario in itinerarios)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@itinerario.referencia</td>
+                                    <td>@itinerario.nombre</td>
+                                    <td>@itinerario.estado</td>
+                                    <td>
+                                        @foreach (var tramo in itinerario.tramos.OrderBy(t => t.orden))
+                                        {
+                                            if (vuelosTramos.ContainsKey(tramo.vueloId))
+                                            {
+                                                var vuelo = vuelosTramos[tramo.vueloId];
+                                                <div class="small">@tramo.orden. @vuelo.CodigoTexto · @vuelo.RutaTexto · @vuelo.HorarioTexto</div>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (verItinerarios)
+                                        {
+                                            <a asp-controller="Itinerario" asp-action="Details" asp-route-id="@itinerario._id" class="btn btn-sm btn-outline-secondary">Detalles</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (!itinerarios.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No hay itinerarios en el rango seleccionado.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Cada tramo empieza en el aeropuerto donde terminó el anterior (continuidad del itinerario).</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (verVuelos)
+        {
+            <a asp-controller="Vuelo" asp-action="Index" class="btn btn-outline-azul">Mantenimiento de vuelos</a>
+        }
+        @if (verTramos)
+        {
+            <a asp-controller="TramoItinerario" asp-action="Index" class="btn btn-outline-azul">Mantenimiento de tramos</a>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("filtroRuta").value = "@rutaElegida";
+        document.getElementById("filtroEstado").value = "@estadoElegido";
+
+        function rangoValido() {
+            var desde = document.getElementById("filtroDesde").value;
+            var hasta = document.getElementById("filtroHasta").value;
+            var error = "";
+            if (!desde || !hasta) {
+                error = "Las fechas desde y hasta son obligatorias.";
+            } else if (hasta < desde) {
+                error = "La fecha hasta no puede ser anterior a la fecha desde.";
+            } else if ((new Date(hasta) - new Date(desde)) / 86400000 > 366) {
+                error = "El rango no puede superar 366 días.";
+            }
+            document.getElementById("errorRango").textContent = error;
+            return error === "";
+        }
+
+        function generarVuelos() {
+            if (!rangoValido()) {
+                return;
+            }
+            var desde = document.getElementById("filtroDesde").value;
+            var hasta = document.getElementById("filtroHasta").value;
+            if (desde < "@(DateTime.Today.AddDays(7).ToString("yyyy-MM-dd"))") {
+                document.getElementById("errorRango").textContent = "Para generar vuelos la fecha desde debe ser desde el @(DateTime.Today.AddDays(7).ToString("dd/MM/yyyy")) (7 días de anticipación).";
+                return;
+            }
+            if ((new Date(hasta) - new Date(desde)) / 86400000 > 92) {
+                document.getElementById("errorRango").textContent = "Para generar vuelos el rango no puede superar 92 días.";
+                return;
+            }
+            document.getElementById("generarDesde").value = desde;
+            document.getElementById("generarHasta").value = hasta;
+            document.getElementById("formGenerar").submit();
+        }
+    </script>
+}

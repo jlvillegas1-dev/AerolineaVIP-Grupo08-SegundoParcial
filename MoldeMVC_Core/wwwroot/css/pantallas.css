@@ -1,0 +1,747 @@
+﻿.pantalla-vip {
+    margin: 1.5rem auto 2.5rem auto;
+}
+
+@media (min-width: 1200px) {
+    .pantalla-vip.pantalla-ancha {
+        margin-left: calc((100% - min(96vw, 1600px)) / 2);
+        margin-right: calc((100% - min(96vw, 1600px)) / 2);
+    }
+}
+
+.pantalla-vip .pagination .page-item.active .page-link {
+    background-color: #0b1f3a;
+    border-color: #0b1f3a;
+}
+
+.pantalla-vip .pagination .page-link {
+    color: #1c3d6e;
+}
+
+    .pantalla-vip .pantalla-encabezado {
+        background: radial-gradient(circle at 90% 10%, rgba(184, 146, 90, .35) 0%, rgba(184, 146, 90, 0) 40%),
+                    linear-gradient(135deg, #0b1f3a 0%, #1c3d6e 70%, #2a4f86 100%);
+        color: #fff;
+        border-radius: 1.25rem;
+        padding: 1.75rem 2rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .18);
+    }
+
+        .pantalla-vip .pantalla-encabezado h1 {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-bottom: .25rem;
+        }
+
+        .pantalla-vip .pantalla-encabezado .pantalla-subtitulo {
+            color: #e6d3b3;
+            margin-bottom: 0;
+        }
+
+    .pantalla-vip .etiqueta-ejemplo {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        background-color: rgba(255, 255, 255, .12);
+        border: 1px solid rgba(230, 211, 179, .55);
+        color: #e6d3b3;
+        border-radius: 50rem;
+        padding: .3rem .85rem;
+        font-size: .8rem;
+        font-weight: 600;
+    }
+
+    .pantalla-vip .tarjeta-vip {
+        background: #fff;
+        border-radius: 1rem;
+        box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .08);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .pantalla-vip .tarjeta-vip .tarjeta-titulo {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0b1f3a;
+            margin-bottom: 1rem;
+        }
+
+            .pantalla-vip .tarjeta-vip .tarjeta-titulo .bi {
+                color: #b8925a;
+                margin-right: .35rem;
+            }
+
+    .pantalla-vip .form-label {
+        font-weight: 600;
+        color: #0b1f3a;
+        font-size: .92rem;
+    }
+
+    .pantalla-vip .form-control,
+    .pantalla-vip .form-select {
+        border-radius: .6rem;
+    }
+
+    .pantalla-vip .form-text {
+        font-size: .8rem;
+    }
+
+    .pantalla-vip .obligatorio {
+        color: #a93226;
+    }
+
+    .pantalla-vip .btn {
+        border-radius: 50rem;
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+        font-weight: 600;
+    }
+
+    .pantalla-vip .alert {
+        border-radius: .85rem;
+    }
+
+.barra-vuelo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .75rem 1.25rem;
+    background-color: #f7f8fb;
+    border: 1px solid #e3e7ee;
+    border-radius: .85rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+    .barra-vuelo .dato-titulo {
+        display: block;
+        color: #6c757d;
+        font-size: .78rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+
+    .barra-vuelo .dato-valor {
+        color: #0b1f3a;
+        font-weight: 700;
+    }
+
+.pasos-compra {
+    list-style: none;
+    display: flex;
+    gap: .5rem;
+    padding: 0;
+    margin: 0 0 1.5rem 0;
+}
+
+    .pasos-compra li {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .75rem .5rem;
+        border-bottom: 3px solid #e3e7ee;
+        color: #8a94a6;
+        font-weight: 600;
+        font-size: .95rem;
+    }
+
+        .pasos-compra li .paso-numero {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e3e7ee;
+            color: #5a6473;
+            font-size: .85rem;
+            flex-shrink: 0;
+        }
+
+        .pasos-compra li.completo {
+            border-color: #1c3d6e;
+            color: #1c3d6e;
+        }
+
+            .pasos-compra li.completo .paso-numero {
+                background-color: #1c3d6e;
+                color: #fff;
+            }
+
+        .pasos-compra li.activo {
+            border-color: #b8925a;
+            color: #0b1f3a;
+        }
+
+            .pasos-compra li.activo .paso-numero {
+                background-color: #b8925a;
+                color: #fff;
+            }
+
+.etiqueta-estado {
+    display: inline-block;
+    border-radius: 50rem;
+    padding: .2rem .75rem;
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.estado-exito {
+    background-color: #e3f4ea;
+    color: #1e7b4f;
+}
+
+.estado-pendiente {
+    background-color: #fff4e0;
+    color: #8a5a00;
+}
+
+.estado-error {
+    background-color: #fdecea;
+    color: #a93226;
+}
+
+.estado-neutro {
+    background-color: #eceff4;
+    color: #5a6473;
+}
+
+.estado-info {
+    background-color: #e9eef6;
+    color: #1c3d6e;
+}
+
+.vuelo-card {
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .08);
+    border-left: 5px solid #b8925a;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+    .vuelo-card .vuelo-horario {
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #0b1f3a;
+    }
+
+    .vuelo-card .vuelo-detalle {
+        color: #5a6473;
+        font-size: .92rem;
+    }
+
+    .vuelo-card .vuelo-tramos {
+        background-color: #f7f8fb;
+        border-radius: .75rem;
+        padding: .75rem 1rem;
+        margin-top: .85rem;
+        font-size: .9rem;
+    }
+
+    .vuelo-card.vuelo-agotado {
+        border-left-color: #c8ced8;
+        opacity: .85;
+    }
+
+.dias-operacion li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .65rem 0;
+    border-bottom: 1px solid #eef1f5;
+}
+
+    .dias-operacion li:last-child {
+        border-bottom: 0;
+    }
+
+.tabla-vip {
+    margin-bottom: 0;
+}
+
+    .tabla-vip thead th {
+        background-color: #0b1f3a;
+        color: #fff;
+        font-weight: 600;
+        border-bottom: 0;
+        padding: .8rem .85rem;
+        white-space: nowrap;
+    }
+
+        .tabla-vip thead th:first-child {
+            border-top-left-radius: .6rem;
+        }
+
+        .tabla-vip thead th:last-child {
+            border-top-right-radius: .6rem;
+        }
+
+    .tabla-vip tbody td {
+        padding: .75rem .85rem;
+        color: #2b3440;
+        vertical-align: middle;
+    }
+
+    .tabla-vip tfoot td {
+        font-weight: 700;
+        color: #0b1f3a;
+        padding: .85rem;
+    }
+
+.resumen-lateral dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .55rem 1rem;
+    margin-bottom: 0;
+}
+
+    .resumen-lateral dl dt {
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .resumen-lateral dl dd {
+        color: #0b1f3a;
+        font-weight: 700;
+        text-align: right;
+        margin-bottom: 0;
+    }
+
+.resumen-total {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0b1f3a;
+}
+
+.avion-vip {
+    display: grid;
+    grid-template-columns: 110px 1fr 1fr 64px 1fr 1fr 96px;
+    grid-template-areas:
+        "cabina s1D s2D mesaD s3D s4D bano"
+        "cabina pasillo pasillo pasillo pasillo pasillo pasillo"
+        "cabina puerta s2I mesaI s3I s4I equipaje";
+    gap: .6rem;
+    background: linear-gradient(180deg, #fbfcfe 0%, #f1f4f9 100%);
+    border: 2px solid #d5dbe5;
+    border-radius: 140px 28px 28px 140px;
+    padding: 1.25rem 1.25rem 1.25rem 1.75rem;
+}
+
+    .avion-vip .avion-cabina {
+        grid-area: cabina;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .35rem;
+        color: #6c757d;
+        font-size: .78rem;
+        text-align: center;
+        border-right: 2px dashed #d5dbe5;
+        padding-right: .5rem;
+    }
+
+        .avion-vip .avion-cabina .bi {
+            font-size: 1.6rem;
+            color: #1c3d6e;
+            transform: rotate(-90deg);
+        }
+
+    .avion-vip .avion-zona {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        border: 2px dashed #d5dbe5;
+        border-radius: .75rem;
+        color: #8a94a6;
+        font-size: .75rem;
+        padding: .35rem;
+    }
+
+    .avion-vip .avion-puerta {
+        grid-area: puerta;
+    }
+
+    .avion-vip .avion-mesa-d {
+        grid-area: mesaD;
+        background-color: #eceff4;
+        border-style: solid;
+    }
+
+    .avion-vip .avion-mesa-i {
+        grid-area: mesaI;
+        background-color: #eceff4;
+        border-style: solid;
+    }
+
+    .avion-vip .avion-bano {
+        grid-area: bano;
+    }
+
+    .avion-vip .avion-equipaje {
+        grid-area: equipaje;
+    }
+
+    .avion-vip .avion-pasillo {
+        grid-area: pasillo;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #8a94a6;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .3em;
+        text-transform: uppercase;
+        border-top: 1px dashed #d5dbe5;
+        border-bottom: 1px dashed #d5dbe5;
+        padding: .4rem 0;
+    }
+
+.asiento {
+    min-height: 74px;
+    border-radius: .9rem;
+    border: 3px solid transparent;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1rem;
+    position: relative;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+
+    .asiento .asiento-codigo {
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .asiento .asiento-estado {
+        font-size: .72rem;
+        font-weight: 600;
+    }
+
+    .asiento:disabled {
+        cursor: not-allowed;
+    }
+
+.asiento-disponible {
+    background-color: #2e9e5b;
+}
+
+.asiento-reservado {
+    background-color: #7b4fb5;
+}
+
+.asiento-ocupado {
+    background-color: #c0392b;
+}
+
+.asiento-neutro {
+    background-color: #dfe4ec;
+    color: #5a6473;
+}
+
+.mapa-seleccion .asiento-disponible:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 .4rem .9rem rgba(46, 158, 91, .35);
+}
+
+.mapa-consulta .asiento-disponible {
+    cursor: default;
+}
+
+.asiento.asiento-seleccionado {
+    border-color: #000;
+    box-shadow: 0 0 0 2px #fff inset;
+}
+
+    .asiento.asiento-seleccionado::after {
+        content: "\2713";
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background-color: #000;
+        color: #fff;
+        font-size: .85rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+.leyenda-asientos {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    padding: 0;
+    margin: 1rem 0 0 0;
+    font-size: .88rem;
+    color: #2b3440;
+}
+
+    .leyenda-asientos li {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .leyenda-asientos .muestra {
+        width: 22px;
+        height: 22px;
+        border-radius: .35rem;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+        .leyenda-asientos .muestra.seleccion {
+            background-color: #2e9e5b;
+            border: 3px solid #000;
+        }
+
+.contador-asientos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .75rem;
+}
+
+    .contador-asientos div {
+        background-color: #f7f8fb;
+        border-radius: .75rem;
+        padding: .75rem;
+        text-align: center;
+    }
+
+    .contador-asientos strong {
+        display: block;
+        font-size: 1.5rem;
+        color: #0b1f3a;
+    }
+
+    .contador-asientos span {
+        font-size: .8rem;
+        color: #6c757d;
+    }
+
+.lista-pasajeros .list-group-item {
+    cursor: pointer;
+    border-radius: .65rem !important;
+    margin-bottom: .4rem;
+    border: 1px solid #e3e7ee;
+}
+
+    .lista-pasajeros .list-group-item.active {
+        background-color: #0b1f3a;
+        border-color: #0b1f3a;
+    }
+
+.marcas-tarjeta {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .6rem;
+}
+
+    .marcas-tarjeta input {
+        position: absolute;
+        opacity: 0;
+    }
+
+    .marcas-tarjeta label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .2rem;
+        min-height: 72px;
+        border: 2px solid #e3e7ee;
+        border-radius: .85rem;
+        background-color: #fff;
+        cursor: pointer;
+        font-weight: 700;
+        color: #1c3d6e;
+        font-size: .85rem;
+        text-align: center;
+        padding: .4rem;
+    }
+
+        .marcas-tarjeta label .bi {
+            font-size: 1.35rem;
+            color: #b8925a;
+        }
+
+    .marcas-tarjeta input:checked + label {
+        border-color: #b8925a;
+        background-color: #faf6ef;
+        box-shadow: 0 0 0 .15rem rgba(184, 146, 90, .25);
+    }
+
+    .marcas-tarjeta input:focus-visible + label {
+        outline: 2px solid #1c3d6e;
+        outline-offset: 2px;
+    }
+
+.estados-operacion {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+    .estados-operacion > div {
+        background-color: #f7f8fb;
+        border-radius: .85rem;
+        padding: 1rem;
+        text-align: center;
+    }
+
+    .estados-operacion .estado-titulo {
+        display: block;
+        color: #6c757d;
+        font-size: .85rem;
+        margin-bottom: .4rem;
+    }
+
+.nav-tabs.pestanas-vip {
+    border-bottom: 2px solid #e3e7ee;
+    gap: .25rem;
+}
+
+    .nav-tabs.pestanas-vip .nav-link {
+        border: 0;
+        border-bottom: 3px solid transparent;
+        color: #5a6473;
+        font-weight: 600;
+        margin-bottom: -2px;
+    }
+
+        .nav-tabs.pestanas-vip .nav-link.active {
+            color: #0b1f3a;
+            border-bottom-color: #b8925a;
+            background-color: transparent;
+        }
+
+        .nav-tabs.pestanas-vip .nav-link:hover {
+            color: #b8925a;
+        }
+
+.accesos-admin .acceso-tarjeta {
+    display: block;
+    background: #fff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .08);
+    border-top: 4px solid #b8925a;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+    .accesos-admin .acceso-tarjeta:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 .85rem 2rem rgba(11, 31, 58, .15);
+    }
+
+.comprobante-imprimible {
+    border: 1px solid #e3e7ee;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background-color: #fff;
+}
+
+    .comprobante-imprimible .comprobante-cabecera {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        border-bottom: 2px solid #e6d3b3;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+    }
+
+@media (max-width: 767.98px) {
+    .avion-vip {
+        grid-template-columns: 1fr 44px 1fr;
+        grid-template-areas:
+            "cabina cabina cabina"
+            "puerta pasillo s1D"
+            "s2I pasillo s2D"
+            "mesaI pasillo mesaD"
+            "s3I pasillo s3D"
+            "s4I pasillo s4D"
+            "equipaje pasillo bano";
+        border-radius: 140px 140px 28px 28px;
+        padding: 1.75rem 1rem 1rem 1rem;
+        max-width: 360px;
+        margin: 0 auto;
+    }
+
+        .avion-vip .avion-cabina {
+            border-right: 0;
+            border-bottom: 2px dashed #d5dbe5;
+            padding: 0 0 .5rem 0;
+        }
+
+            .avion-vip .avion-cabina .bi {
+                transform: none;
+            }
+
+        .avion-vip .avion-pasillo {
+            writing-mode: vertical-rl;
+            border-top: 0;
+            border-bottom: 0;
+            border-left: 1px dashed #d5dbe5;
+            border-right: 1px dashed #d5dbe5;
+            padding: 0;
+        }
+
+    .asiento {
+        min-height: 64px;
+    }
+
+    .pasos-compra li {
+        font-size: 0;
+        justify-content: center;
+    }
+
+        .pasos-compra li .paso-numero {
+            font-size: .85rem;
+        }
+
+    .marcas-tarjeta,
+    .estados-operacion {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media print {
+    body.imprimir-comprobante * {
+        visibility: hidden;
+    }
+
+    body.imprimir-comprobante .comprobante-imprimible,
+    body.imprimir-comprobante .comprobante-imprimible * {
+        visibility: visible;
+    }
+
+    body.imprimir-comprobante .comprobante-imprimible {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 0;
+    }
+}

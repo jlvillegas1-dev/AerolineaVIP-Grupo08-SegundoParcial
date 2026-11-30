@@ -1,0 +1,60 @@
+﻿@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+@{
+    bool verVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Ver");
+    bool verAeronaves = await ServicioPermisos.TienePermisoAsync(User, "Aeronaves", "Ver");
+    bool verReservas = await ServicioPermisos.TienePermisoAsync(User, "Reservas", "Ver");
+    bool verItinerarios = await ServicioPermisos.TienePermisoAsync(User, "Itinerarios", "Ver");
+    bool verTramos = await ServicioPermisos.TienePermisoAsync(User, "Tramos", "Ver");
+    bool verPasajeros = await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Ver");
+    bool verAeropuertos = await ServicioPermisos.TienePermisoAsync(User, "Aeropuertos", "Ver");
+    bool verRutas = await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Ver");
+    bool verFrecuencias = await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Ver");
+    bool hayModulos = verVuelos || verAeronaves || verReservas || verItinerarios || verTramos || verPasajeros || verAeropuertos || verRutas || verFrecuencias;
+}
+
+@if (hayModulos)
+{
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Mantenimiento
+        </a>
+        <ul class="dropdown-menu">
+            @if (verVuelos)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Vuelo" asp-action="Index">Vuelos</a></li>
+            }
+            @if (verAeronaves)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Aeronave" asp-action="Index">Aeronaves</a></li>
+            }
+            @if (verReservas)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Reserva" asp-action="Index">Reservas</a></li>
+            }
+            @if (verItinerarios)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Itinerario" asp-action="Index">Itinerarios</a></li>
+            }
+            @if (verTramos)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="TramoItinerario" asp-action="Index">Tramos</a></li>
+            }
+            @if (verPasajeros)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Pasajero" asp-action="Index">Pasajeros</a></li>
+            }
+            @if (verAeropuertos)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Aeropuerto" asp-action="Index">Aeropuertos</a></li>
+            }
+            @if (verRutas)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Ruta" asp-action="Index">Rutas</a></li>
+            }
+            @if (verFrecuencias)
+            {
+                <li><a class="dropdown-item" asp-area="" asp-controller="Frecuencia" asp-action="Index">Frecuencias</a></li>
+            }
+        </ul>
+    </li>
+}

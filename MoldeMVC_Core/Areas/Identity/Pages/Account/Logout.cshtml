@@ -1,0 +1,36 @@
+﻿@page
+@model LogoutModel
+@{
+    ViewData["Title"] = "Cerrar sesión";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+}
+
+<div class="cuenta-vip">
+    <div class="card">
+        <div class="cuenta-encabezado">
+            <div class="cuenta-icono"><i class="bi bi-box-arrow-right"></i></div>
+            <h3 class="fw-bold mb-1">Cerrar sesión</h3>
+            <p>Gracias por volar con Aerolínea VIP</p>
+        </div>
+        <div class="card-body p-4">
+            @{
+                if (User.Identity?.IsAuthenticated ?? false)
+                {
+                    <form class="form-inline text-center" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
+                        <button type="submit" class="btn btn-dorado rounded-pill px-4">Haz clic aquí para cerrar sesión</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-center text-muted">Cerraste sesión correctamente.</p>
+                    <div class="text-center">
+                        <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-dorado rounded-pill px-4">Volver al inicio</a>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

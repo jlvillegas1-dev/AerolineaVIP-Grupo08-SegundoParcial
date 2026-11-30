@@ -1,0 +1,95 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Ruta>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Rutas";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Rutas</h1>
+            <p class="crud-subtitulo">Rutas entre aeropuertos y su tarifa por pasajero</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nueva ruta</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @Html.DisplayNameFor(model => model.origen)
+                        </th>
+                        <th>
+                            @Html.DisplayNameFor(model => model.destino)
+                        </th>
+                        <th>
+                            @Html.DisplayNameFor(model => model.tarifaReferencial)
+                        </th>
+                        <th>
+                            Frecuencias activas
+                        </th>
+                        <th>
+                            @Html.DisplayNameFor(model => model.activa)
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.origen.codigoIATA) · @Html.DisplayFor(modelItem => item.origen.localidad)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.destino.codigoIATA) · @Html.DisplayFor(modelItem => item.destino.localidad)
+                            </td>
+                            <td>
+                                @item.PrecioTexto
+                            </td>
+                            <td>
+                                @item.FrecuenciasActivas
+                            </td>
+                            <td>
+                                @item.EstadoTexto
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Actualizar"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item._id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@item._id" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Eliminar"))
+                                {
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@item._id" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No hay rutas registradas.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

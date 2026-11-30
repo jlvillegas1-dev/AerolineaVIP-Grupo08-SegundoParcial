@@ -1,0 +1,142 @@
+﻿@model IEnumerable<MoldeMVC_Core.Models.Pasajero>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Pasajeros";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip crud-ancho">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Pasajeros</h1>
+            <p class="crud-subtitulo">Datos de los pasajeros registrados</p>
+        </div>
+        @*******************************************************************************@
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Crear"))
+        {
+            <p class="mb-0">
+                <a asp-action="Create" class="btn btn-dorado rounded-pill px-4">Nuevo pasajero</a>
+            </p>
+        }
+        @*******************************************************************************@
+    </div>
+
+    <div class="crud-tarjeta">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.NumeroDocumento) *@
+                            Número de documento
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Nombres) *@
+                        @* </th> *@
+                        @* <th> *@
+                            @* @Html.DisplayNameFor(model => model.Apellidos) *@
+                            @Html.DisplayNameFor(model => model.nombres)
+                        </th>
+                        <th>
+                            @Html.DisplayNameFor(model => model.apellidos)
+                        </th>
+                        @* <th>
+                            @Html.DisplayNameFor(model => model.FechaNacimiento)
+                            Fecha de nacimiento
+                        </th> *@
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Correo) *@
+                            @Html.DisplayNameFor(model => model.correo)
+                        </th>
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.Telefono) *@
+                            Teléfono
+                        </th>
+                        @* <th>
+                            @Html.DisplayNameFor(model => model.FechaRegistro)
+                            Fecha de registro
+                        </th> *@
+                        <th>
+                            @* @Html.DisplayNameFor(model => model.TipoDocumentoCodigoNavigation) *@
+                            Tipo de documento
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.NumeroDocumento) *@
+                            @* </td> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Nombres) *@
+                            @* </td> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Apellidos) *@
+                                @Html.DisplayFor(modelItem => item.numeroDocumento)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.nombres)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.apellidos)
+                            </td>
+                            @* <td>
+                                @Html.DisplayFor(modelItem => item.FechaNacimiento)
+                            </td> *@
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.Correo) *@
+                            @* </td> *@
+                            @* <td> *@
+                                @* @Html.DisplayFor(modelItem => item.Telefono) *@
+                                @* @Html.DisplayFor(modelItem => item.correo) *@
+                                @item.CorreoTexto
+                            </td>
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.telefono) *@
+                                @item.TelefonoTexto
+                            </td>
+                            @* <td>
+                                @Html.DisplayFor(modelItem => item.FechaRegistro)
+                            </td> *@
+                            <td>
+                                @* @Html.DisplayFor(modelItem => item.TipoDocumentoCodigoNavigation.Codigo) *@
+                                @* @Html.DisplayFor(modelItem => item.TipoDocumentoCodigoNavigation.Descripcion) *@
+                                @Html.DisplayFor(modelItem => item.tipoDocumento.descripcion)
+                            </td>
+                            @*******************************************************************************************@
+                            <td class="crud-acciones">
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Actualizar"))
+                                {
+                                    @* <a asp-action="Edit" asp-route-id="@item.PasajeroId" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span> *@
+                                @* } *@
+                                @* <a asp-action="Details" asp-route-id="@item.PasajeroId" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a> *@
+                                    <a asp-action="Edit" asp-route-id="@item._id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a> <span> | </span>
+                                }
+                                <a asp-action="Details" asp-route-id="@item._id" title="Detalles" aria-label="Detalles"><i class="bi bi-eye"></i></a>
+                                @if (await ServicioPermisos.TienePermisoAsync(User, "Pasajeros", "Eliminar"))
+                                {
+                                    @* <span> | </span> <a asp-action="Delete" asp-route-id="@item.PasajeroId" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a> *@
+                                    <span> | </span> <a asp-action="Delete" asp-route-id="@item._id" class="crud-eliminar" title="Eliminar" aria-label="Eliminar"><i class="bi bi-trash3"></i></a>
+                                }
+                            </td>
+                            @*******************************************************************************************@
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No hay pasajeros registrados.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

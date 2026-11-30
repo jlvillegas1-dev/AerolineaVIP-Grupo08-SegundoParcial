@@ -1,0 +1,156 @@
+﻿@model List<MoldeMVC_Core.Models.Reserva>
+
+@{
+    ViewData["Title"] = "Mis reservas";
+    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
+    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var compras = ViewBag.Compras as Dictionary<string, MoldeMVC_Core.Models.Compra> ?? new Dictionary<string, MoldeMVC_Core.Models.Compra>();
+    var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
+    var clasesReserva = new Dictionary<string, string> { { "PENDIENTE", "estado-pendiente" }, { "CONFIRMADA", "estado-exito" }, { "CANCELADA", "estado-error" }, { "EXPIRADA", "estado-neutro" } };
+    var textosCompra = new Dictionary<string, string> { { "PENDIENTE", "Pendiente de pago" }, { "PAGADA", "Pagada" }, { "ANULADA", "Anulada" } };
+    var clasesCompra = new Dictionary<string, string> { { "PENDIENTE", "estado-pendiente" }, { "PAGADA", "estado-exito" }, { "ANULADA", "estado-error" } };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip pantalla-ancha">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Mis reservas</h1>
+            <p class="pantalla-subtitulo">Revisa tus reservas y el estado de cada compra</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Busqueda" asp-action="Buscar" class="btn btn-dorado rounded-pill px-4">Buscar vuelos</a>
+        </div>
+    </div>
+
+    <div class="tarjeta-vip">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="filtroDesde" class="form-label">Fecha de viaje desde (opcional)</label>
+                <input type="date" id="filtroDesde" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label for="filtroHasta" class="form-label">Hasta (opcional)</label>
+                <input type="date" id="filtroHasta" class="form-control" aria-describedby="errorFechas" />
+            </div>
+            <div class="col-md-3">
+                <label for="filtroEstado" class="form-label">Estado (opcional)</label>
+                <select id="filtroEstado" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendiente</option>
+                    <option value="CONFIRMADA">Confirmada</option>
+                    <option value="CANCELADA">Cancelada</option>
+                    <option value="EXPIRADA">Expirada</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="button" class="btn btn-dorado" onclick="filtrar()"><i class="bi bi-funnel"></i> Filtrar</button>
+            </div>
+        </div>
+        <div id="errorFechas" class="text-danger small mt-2" role="alert"></div>
+    </div>
+
+    @foreach (var pendiente in Model.Where(r => r.estado == "PENDIENTE" && r.fechaExpiracion != null))
+    {
+        <div class="alert alert-warning" role="status">
+            <i class="bi bi-clock-history"></i> La reserva @pendiente.codigoReserva expira el @pendiente.fechaExpiracion?.ToString("dd/MM/yyyy HH:mm") si no se registra el pago.
+        </div>
+    }
+
+    <div class="tarjeta-vip">
+        <div class="table-responsive">
+            <table class="table tabla-vip table-hover" id="tablaReservas">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Fecha de viaje</th>
+                        <th>Ruta</th>
+                        <th>Pasajeros</th>
+                        <th>Reserva</th>
+                        <th>Compra</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reserva in Model)
+                    {
+                        var asignacionesReserva = asignaciones.Where(a => a.reservaId == reserva._id).ToList();
+                        var vuelosReserva = asignacionesReserva.Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).OrderBy(v => v.Salida).ToList();
+                        var compra = compras.ContainsKey(reserva._id) ? compras[reserva._id] : null;
+                        var comprobante = compra == null ? null : compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
+
+                        <tr data-fecha="@(vuelosReserva.Any() ? vuelosReserva[0].fechaOperacion.ToString("yyyy-MM-dd") : "")" data-estado="@reserva.estado" data-codigo="@reserva.codigoReserva">
+                            <td class="fw-semibold">@reserva.codigoReserva</td>
+                            <td>@(vuelosReserva.Any() ? vuelosReserva[0].FechaTexto : "—")</td>
+                            <td class="text-nowrap">@Vuelo.TextoRuta(vuelosReserva)</td>
+                            <td>@(asignacionesReserva.Select(a => a.pasajeroId).Distinct().Count())</td>
+                            <td><span class="etiqueta-estado @(clasesReserva.ContainsKey(reserva.estado) ? clasesReserva[reserva.estado] : "estado-neutro")">@(textosReserva.ContainsKey(reserva.estado) ? textosReserva[reserva.estado] : reserva.estado)</span></td>
+                            <td>
+                                @if (compra == null)
+                                {
+                                    <span class="etiqueta-estado estado-neutro">Sin compra</span>
+                                }
+                                else
+                                {
+                                    <span class="etiqueta-estado @(clasesCompra.ContainsKey(compra.estado) ? clasesCompra[compra.estado] : "estado-neutro")">@(textosCompra.ContainsKey(compra.estado) ? textosCompra[compra.estado] : compra.estado)</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="Reservacion" asp-action="Gestionar" asp-route-id="@reserva._id" class="btn btn-sm btn-outline-azul">Ver detalle</a>
+                                @if (reserva.estado == "PENDIENTE")
+                                {
+                                    <a asp-controller="Compra" asp-action="Pagar" asp-route-id="@reserva._id" class="btn btn-sm btn-dorado">Pagar</a>
+                                }
+                                @if (comprobante != null)
+                                {
+                                    <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@comprobante.numero" class="btn btn-sm btn-outline-secondary">Comprobante</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    <tr id="filaVacia" class="@(Model.Any() ? "d-none" : "")">
+                        <td colspan="7" class="text-center text-muted py-4">No tiene reservas que coincidan con los filtros.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav aria-label="Paginación de reservas" class="mt-3">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item disabled"><span class="page-link">« Anterior</span></li>
+                <li class="page-item active" aria-current="page"><span class="page-link">1</span></li>
+                <li class="page-item disabled"><span class="page-link">Siguiente »</span></li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filtrar() {
+            var desde = document.getElementById("filtroDesde").value;
+            var hasta = document.getElementById("filtroHasta").value;
+            var estado = document.getElementById("filtroEstado").value;
+            var error = document.getElementById("errorFechas");
+
+            if (desde && hasta && hasta < desde) {
+                error.textContent = "La fecha «Hasta» no puede ser anterior a «Desde».";
+                return;
+            }
+            error.textContent = "";
+
+            var visibles = 0;
+            document.querySelectorAll("#tablaReservas tbody tr[data-codigo]").forEach(function (fila) {
+                var fecha = fila.getAttribute("data-fecha");
+                var mostrar = (!desde || fecha >= desde) && (!hasta || fecha <= hasta) && (!estado || fila.getAttribute("data-estado") === estado);
+                fila.classList.toggle("d-none", !mostrar);
+                if (mostrar) {
+                    visibles++;
+                }
+            });
+            document.getElementById("filaVacia").classList.toggle("d-none", visibles > 0);
+        }
+    </script>
+}

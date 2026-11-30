@@ -1,0 +1,65 @@
+﻿@model MoldeMVC_Core.Models.FrecuenciaRuta
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+
+@{
+    ViewData["Title"] = "Detalle de frecuencia";
+    var ruta = ViewBag.Ruta as MoldeMVC_Core.Models.Ruta;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/crud.css" asp-append-version="true" />
+}
+
+<div class="crud-vip">
+    <div class="crud-encabezado">
+        <div>
+            <h1>Detalle de frecuencia</h1>
+            <p class="crud-subtitulo">Información registrada</p>
+        </div>
+    </div>
+
+    <div class="crud-tarjeta">
+        <h4>Frecuencia</h4>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">
+                Ruta
+            </dt>
+            <dd class="col-sm-9">
+                @ruta?.origen.codigoIATA → @ruta?.destino.codigoIATA · @ruta?.origen.localidad – @ruta?.destino.localidad
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.diaSemana)
+            </dt>
+            <dd class="col-sm-9">
+                @Model?.DiaTexto
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.horaSalida)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.horaSalida)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.horaLlegada)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.horaLlegada)
+            </dd>
+            <dt class="col-sm-3">
+                @Html.DisplayNameFor(model => model.activa)
+            </dt>
+            <dd class="col-sm-9">
+                @Html.DisplayFor(model => model.activa)
+            </dd>
+        </dl>
+    </div>
+
+    <div class="mt-3">
+        @if (await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Actualizar"))
+        {
+            <a asp-action="Edit" asp-route-id="@ruta?._id" asp-route-frecuencia="@Model?.idSql" class="btn btn-dorado rounded-pill px-4 me-2">Editar</a>
+        }
+        <a asp-action="Index" class="crud-volver">&larr; Volver a la lista</a>
+    </div>
+</div>
