@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using MoldeMVC_Core.Data;
@@ -55,18 +56,27 @@ namespace MoldeMVC_Core.Controllers
                 .FirstOrDefaultAsync();
 
             await CargarPagoAsync(reservas);
-            ViewBag.Clave = compra == null ? ObjectId.GenerateNewId().ToString() : compra.claveIdempotencia;
-            return View(reservas);
+
+            var formulario = new Compra
+            {
+                reservaId = id,
+                claveIdempotencia = compra == null ? ObjectId.GenerateNewId().ToString() : compra.claveIdempotencia,
+                metodoPago = "TARJETA_CREDITO"
+            };
+
+            return View(formulario);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Pagar(string id, string? claveIdempotencia, string? metodoPago, string? marcaTarjeta, string? numeroTarjeta, string? nombreTitular, string? vencimiento, string? codigoSeguridad)
+        public async Task<IActionResult> Pagar(string id, [Bind("claveIdempotencia,metodoPago,marcaTarjeta,numeroTarjeta,nombreTitular,vencimiento,codigoSeguridad")] Compra formulario)
         {
             if (string.IsNullOrEmpty(id) || !ObjectId.TryParse(id, out _))
             {
                 return NotFound();
             }
+
+            formulario.reservaId = id;
 
             await LiberarReservasVencidasAsync();
 
@@ -88,7 +98,7 @@ namespace MoldeMVC_Core.Controllers
                 .Find(c => c.reservaId == id)
                 .FirstOrDefaultAsync();
 
-            if (reservas.estado == "CONFIRMADA" || (compra != null && compra.estado == "PAGADA"))
+            if (reservas.estado == "CONFIRMADA" || (compra != null && compra.EstaPagada))
             {
                 return RedirectToAction(nameof(Confirmacion), new { id });
             }
@@ -98,6 +108,9 @@ namespace MoldeMVC_Core.Controllers
                 ModelState.AddModelError("", "La reserva " + reservas.codigoReserva + " ya no admite pagos porque está " + reservas.estado.ToLower() + ".");
             }
 
+            var metodoPago = formulario.metodoPago;
+            var marcaTarjeta = formulario.marcaTarjeta;
+
             var metodo = await _context.Catalogos
                 .Find(c => c.tipo == "MetodoPago" && c.codigo == metodoPago && c.activo == true)
                 .FirstOrDefaultAsync();
@@ -106,75 +119,38 @@ namespace MoldeMVC_Core.Controllers
                 .Find(c => c.tipo == "MarcaTarjeta" && c.codigo == marcaTarjeta && c.activa == true)
                 .FirstOrDefaultAsync();
 
-            var numero = (numeroTarjeta ?? "").Replace(" ", "");
-            var titular = (nombreTitular ?? "").Trim();
-            var codigo = codigoSeguridad ?? "";
-
-            if (metodo == null)
+            if (!string.IsNullOrEmpty(metodoPago) && metodo == null)
             {
                 ModelState.AddModelError("metodoPago", "Elige el tipo de tarjeta.");
             }
 
-            if (marca == null)
+            if (!string.IsNullOrEmpty(marcaTarjeta) && marca == null)
             {
                 ModelState.AddModelError("marcaTarjeta", "Elige la marca de la tarjeta.");
             }
-            else
+
+            if (marca != null)
             {
-                if (numero.Length != marca.longitudNumero || !SoloDigitos(numero))
+                if (ModelState.GetFieldValidationState("numeroTarjeta") == ModelValidationState.Valid && !formulario.NumeroValidoParaMarca(marca))
                 {
                     ModelState.AddModelError("numeroTarjeta", "El número debe tener " + marca.longitudNumero + " dígitos para " + marca.descripcion + ".");
                 }
 
-                if (codigo.Length != marca.longitudCodigoSeguridad || !SoloDigitos(codigo))
+                if (ModelState.GetFieldValidationState("codigoSeguridad") == ModelValidationState.Valid && !formulario.CodigoValidoParaMarca(marca))
                 {
                     ModelState.AddModelError("codigoSeguridad", "El código debe tener " + marca.longitudCodigoSeguridad + " dígitos.");
                 }
             }
 
-            var letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚáéíóúÑñÜü ";
-            var titularValido = titular.Length >= 2 && titular.Length <= 100;
-
-            foreach (var caracter in titular)
+            if (ModelState.GetFieldValidationState("vencimiento") == ModelValidationState.Valid && formulario.TarjetaVencida(DateTime.Today))
             {
-                if (!letras.Contains(caracter))
-                {
-                    titularValido = false;
-                }
-            }
-
-            if (!titularValido)
-            {
-                ModelState.AddModelError("nombreTitular", "Usa solo letras y espacios (mínimo 2).");
-            }
-
-            var textoVencimiento = (vencimiento ?? "").Trim();
-
-            if (textoVencimiento.Length != 5 || textoVencimiento.Substring(2, 1) != "/"
-                || !SoloDigitos(textoVencimiento.Substring(0, 2)) || !SoloDigitos(textoVencimiento.Substring(3, 2)))
-            {
-                ModelState.AddModelError("vencimiento", "Usa el formato MM/AA.");
-            }
-            else
-            {
-                var mes = int.Parse(textoVencimiento.Substring(0, 2));
-                var anio = 2000 + int.Parse(textoVencimiento.Substring(3, 2));
-
-                if (mes < 1 || mes > 12)
-                {
-                    ModelState.AddModelError("vencimiento", "El mes debe estar entre 01 y 12.");
-                }
-                else if (anio < DateTime.Today.Year || (anio == DateTime.Today.Year && mes < DateTime.Today.Month))
-                {
-                    ModelState.AddModelError("vencimiento", "La tarjeta está vencida.");
-                }
+                ModelState.AddModelError("vencimiento", "La tarjeta está vencida.");
             }
 
             if (!ModelState.IsValid || metodo == null || marca == null)
             {
                 await CargarPagoAsync(reservas);
-                ViewBag.Clave = claveIdempotencia;
-                return View(reservas);
+                return View(formulario);
             }
 
             try
@@ -194,7 +170,7 @@ namespace MoldeMVC_Core.Controllers
 
                 if (compra == null)
                 {
-                    var clave = string.IsNullOrEmpty(claveIdempotencia) ? ObjectId.GenerateNewId().ToString() : claveIdempotencia;
+                    var clave = string.IsNullOrEmpty(formulario.claveIdempotencia) ? ObjectId.GenerateNewId().ToString() : formulario.claveIdempotencia;
 
                     var claveUsada = await _context.Compras
                         .Find(c => c.claveIdempotencia == clave)
@@ -263,10 +239,12 @@ namespace MoldeMVC_Core.Controllers
                     }
                 }
 
+                var numero = formulario.NumeroLimpio;
                 var ultimosDigitos = numero.Substring(numero.Length - 4);
-                var aprobado = ultimosDigitos != "0000";
+                var aprobado = formulario.PagoAprobado();
+                var titular = (formulario.nombreTitular ?? "").Trim();
 
-                compra.pagos.Add(new PagoCompra
+                var nuevoPago = new PagoCompra
                 {
                     idSql = siguientePago,
                     fechaPago = DateTime.Now,
@@ -279,11 +257,12 @@ namespace MoldeMVC_Core.Controllers
                     codigoOperacion = "OP-" + reservas.codigoReserva + "-" + (compra.pagos.Count + 1).ToString("D2"),
                     esSimulado = true,
                     mensajeResultado = aprobado ? "Pago aprobado." : "Pago rechazado: la tarjeta no fue aprobada."
-                });
+                };
 
-                if (aprobado)
+                compra.RegistrarPago(nuevoPago);
+
+                if (compra.EstaPagada)
                 {
-                    compra.estado = "PAGADA";
                     compra.importe = importe;
                     compra.comprobantes.Add(new ComprobanteCompra
                     {
@@ -302,8 +281,7 @@ namespace MoldeMVC_Core.Controllers
                         estado = "EMITIDO"
                     });
 
-                    reservas.estado = "CONFIRMADA";
-                    reservas.fechaExpiracion = null;
+                    reservas.CambiarEstado("CONFIRMADA");
                     await _context.Reservas.ReplaceOneAsync(r => r._id == id, reservas);
 
                     foreach (var asignacion in asignaciones)
@@ -331,16 +309,14 @@ namespace MoldeMVC_Core.Controllers
                 _logger.LogError(ex, "Error de base de datos al registrar el pago de la reserva {ReservaId}.", id);
                 ModelState.AddModelError("", "No se pudo registrar el pago. Intente nuevamente.");
                 await CargarPagoAsync(reservas);
-                ViewBag.Clave = claveIdempotencia;
-                return View(reservas);
+                return View(formulario);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error inesperado al registrar el pago de la reserva {ReservaId}.", id);
                 ModelState.AddModelError("", "Ocurrió un error inesperado al registrar el pago.");
                 await CargarPagoAsync(reservas);
-                ViewBag.Clave = claveIdempotencia;
-                return View(reservas);
+                return View(formulario);
             }
         }
 
@@ -373,6 +349,7 @@ namespace MoldeMVC_Core.Controllers
 
         private async Task CargarPagoAsync(Reserva reservas)
         {
+            ViewBag.Reserva = reservas;
             var reservaId = reservas._id;
             var asignaciones = await _context.Asignaciones
                 .Find(a => a.reservaId == reservaId)
@@ -411,7 +388,7 @@ namespace MoldeMVC_Core.Controllers
             foreach (var reserva in pendientes.Where(r => r.Vencida))
             {
                 var reservaId = reserva._id;
-                reserva.estado = "EXPIRADA";
+                reserva.CambiarEstado("EXPIRADA");
                 await _context.Reservas.ReplaceOneAsync(r => r._id == reservaId, reserva);
 
                 var asignaciones = await _context.Asignaciones
@@ -458,19 +435,6 @@ namespace MoldeMVC_Core.Controllers
                 .ToListAsync();
 
             return pasajeros.ToDictionary(p => p._id);
-        }
-
-        private bool SoloDigitos(string texto)
-        {
-            foreach (var caracter in texto)
-            {
-                if (caracter < '0' || caracter > '9')
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private bool PuedeVerTodo()

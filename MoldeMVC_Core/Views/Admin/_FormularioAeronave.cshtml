@@ -1,0 +1,40 @@
+﻿@model MoldeMVC_Core.Models.Aeronave
+
+@{
+    var estados = ViewBag.Estados as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
+    var proximos = ViewBag.ProximosSeleccionada is int ? (int)ViewBag.ProximosSeleccionada : 0;
+}
+
+<form id="formAeronave" asp-controller="Admin" asp-action="ActualizarAeronave" asp-route-id="@Model._id" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="_id" />
+    <div class="mb-3">
+        <label asp-for="matricula" class="form-label">Matrícula / identificador <span class="obligatorio">*</span></label>
+        <input asp-for="matricula" class="form-control text-uppercase" maxlength="15" />
+        <span asp-validation-for="matricula" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label for="modelo" class="form-label">Modelo</label>
+        <input id="modelo" class="form-control" value="@Model.modelo.fabricante @Model.modelo.nombre" readonly />
+    </div>
+    <div class="mb-3">
+        <label for="capacidad" class="form-label">Capacidad</label>
+        <input id="capacidad" class="form-control" value="@Model.modelo.capacidadAsientos" readonly />
+        <div class="form-text">Viene del modelo: máximo @MoldeMVC_Core.Models.Vuelo.CapacidadMaxima asientos.</div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="estado" class="form-label">Estado operativo <span class="obligatorio">*</span></label>
+        <select asp-for="estado" id="estadoOperativo" class="form-select" data-proximos="@proximos">
+            @foreach (var estado in estados)
+            {
+                <option value="@estado.codigo">@(estado.codigo == "DISPONIBLE" ? "Disponible" : "No disponible")</option>
+            }
+        </select>
+        <span asp-validation-for="estado" class="text-danger small"></span>
+    </div>
+    <div id="mensajeAeronave" class="alert d-none" role="alert"></div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-dorado">Guardar</button>
+        <a asp-controller="Admin" asp-action="Aeronaves" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>

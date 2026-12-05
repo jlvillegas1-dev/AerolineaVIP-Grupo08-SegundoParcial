@@ -110,31 +110,33 @@ namespace MoldeMVC_Core.Controllers
             ViewBag.Rutas = rutas;
             ViewBag.Itinerarios = itinerarios;
             ViewBag.VuelosTramos = vuelosTramos;
+            ViewBag.Generar = new Vuelo
+            {
+                fechaDesde = DateTime.Today.AddDays(Vuelo.DiasAnticipacionGeneracion),
+                fechaHasta = DateTime.Today.AddDays(Vuelo.DiasAnticipacionGeneracion + 30)
+            };
             return View(vuelos);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Superusuario,Administrador")]
-        public async Task<IActionResult> GenerarVuelos(DateTime? desde, DateTime? hasta)
+        public async Task<IActionResult> GenerarVuelos([Bind("fechaDesde,fechaHasta")] Vuelo form)
         {
-            if (desde == null || hasta == null)
+            var error = form.ErrorRangoGeneracion(DateTime.Today);
+
+            if (error != "")
             {
-                return RedirectToAction(nameof(Vuelos), new { mensaje = "Ingrese las fechas desde y hasta para generar vuelos." });
+                return RedirectToAction(nameof(Vuelos), new
+                {
+                    desde = form.fechaDesde == null ? null : form.fechaDesde.Value.ToString("yyyy-MM-dd"),
+                    hasta = form.fechaHasta == null ? null : form.fechaHasta.Value.ToString("yyyy-MM-dd"),
+                    mensaje = error
+                });
             }
 
-            var fechaDesde = desde.Value.Date;
-            var fechaHasta = hasta.Value.Date;
-
-            if (fechaDesde < DateTime.Today.AddDays(7))
-            {
-                return RedirectToAction(nameof(Vuelos), new { desde = fechaDesde.ToString("yyyy-MM-dd"), hasta = fechaHasta.ToString("yyyy-MM-dd"), mensaje = "Para generar vuelos la fecha desde debe ser desde el " + DateTime.Today.AddDays(7).ToString("dd/MM/yyyy") + " (7 días de anticipación)." });
-            }
-
-            if (fechaHasta < fechaDesde || (fechaHasta - fechaDesde).TotalDays > 92)
-            {
-                return RedirectToAction(nameof(Vuelos), new { desde = fechaDesde.ToString("yyyy-MM-dd"), hasta = fechaHasta.ToString("yyyy-MM-dd"), mensaje = "El rango para generar vuelos no puede superar 92 días." });
-            }
+            var fechaDesde = form.fechaDesde!.Value.Date;
+            var fechaHasta = form.fechaHasta!.Value.Date;
 
             var rutas = await _context.Rutas
                 .Find(r => r.activa)
@@ -155,14 +157,13 @@ namespace MoldeMVC_Core.Controllers
             var creados = 0;
             var itinerariosCreados = 0;
 
-            for (var fecha = fechaDesde; fecha <= fechaHasta; fecha = fecha.AddDays(1))
+            foreach (var fecha in Vuelo.DiasDelRango(fechaDesde, fechaHasta))
             {
-                var dia = Vuelo.DiaSemana(fecha);
                 var fechaVuelo = fecha;
 
                 foreach (var ruta in rutas)
                 {
-                    foreach (var frecuencia in ruta.frecuencias.Where(f => f.activa && f.diaSemana == dia))
+                    foreach (var frecuencia in ruta.frecuencias.Where(f => f.activa && f.OperaEnFecha(fechaVuelo)))
                     {
                         var frecuenciaId = frecuencia.idSql;
 
@@ -251,40 +252,23 @@ namespace MoldeMVC_Core.Controllers
         [Authorize(Roles = "Superusuario,Administrador")]
         public async Task<IActionResult> Aeronaves(string? id, string? vista, string? mensaje)
         {
-            var aeronaves = await _context.Aeronaves
-                .Find(Builders<Aeronave>.Filter.Empty)
-                .SortBy(a => a.matricula)
-                .ToListAsync();
-
-            var hoy = DateTime.Today;
-            var proximos = await _context.Vuelos
-                .Find(v => v.fechaOperacion >= hoy && v.aeronave != null && v.estado != "CANCELADO" && v.estado != "COMPLETADO")
-                .SortBy(v => v.fechaOperacion)
-                .ThenBy(v => v.frecuencia.horaSalida)
-                .ToListAsync();
-
-            var seleccionada = aeronaves.FirstOrDefault(a => a._id == id);
-            var estados = await _context.Catalogos
-                .Find(c => c.tipo == "EstadoAeronave")
-                .ToListAsync();
-
-            ViewBag.Proximos = proximos;
-            ViewBag.Seleccionada = seleccionada;
-            ViewBag.Vista = vista == "estado" || vista == "asignaciones" ? vista : "consultar";
-            ViewBag.Estados = estados;
-            ViewBag.Mensaje = mensaje;
+            var aeronaves = await CargarAeronavesAsync(id, vista, mensaje);
             return View(aeronaves);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Superusuario,Administrador")]
-        public async Task<IActionResult> ActualizarAeronave(string id, string? matricula, string? estado)
+        public async Task<IActionResult> ActualizarAeronave(string id, [Bind("_id,matricula,estado")] Aeronave form)
         {
-            if (string.IsNullOrEmpty(id) || !ObjectId.TryParse(id, out _))
+            if (string.IsNullOrEmpty(id) || !ObjectId.TryParse(id, out _) || id != form._id)
             {
                 return NotFound();
             }
+
+            ModelState.Remove("_id");
+            ModelState.Remove("modelo");
+            ModelState.Remove("asientos");
 
             var aeronave = await _context.Aeronaves
                 .Find(a => a._id == id)
@@ -295,22 +279,8 @@ namespace MoldeMVC_Core.Controllers
                 return NotFound();
             }
 
-            var nuevaMatricula = (matricula ?? "").Trim().ToUpper();
-            var permitidos = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
-            var matriculaValida = nuevaMatricula.Length > 0 && nuevaMatricula.Length <= 15;
-
-            foreach (var caracter in nuevaMatricula)
-            {
-                if (!permitidos.Contains(caracter))
-                {
-                    matriculaValida = false;
-                }
-            }
-
-            if (!matriculaValida)
-            {
-                return RedirectToAction(nameof(Aeronaves), new { id, vista = "estado", mensaje = "La matrícula es obligatoria, de máximo 15 caracteres, con letras, números y guiones." });
-            }
+            var nuevaMatricula = (form.matricula ?? "").Trim().ToUpper();
+            var estado = form.estado;
 
             var repetida = await _context.Aeronaves
                 .Find(a => a.matricula == nuevaMatricula && a._id != id)
@@ -318,16 +288,22 @@ namespace MoldeMVC_Core.Controllers
 
             if (repetida)
             {
-                return RedirectToAction(nameof(Aeronaves), new { id, vista = "estado", mensaje = "La matrícula " + nuevaMatricula + " ya está registrada." });
+                ModelState.AddModelError("matricula", "La matrícula " + nuevaMatricula + " ya está registrada.");
             }
 
             var existeEstado = await _context.Catalogos
                 .Find(c => c.tipo == "EstadoAeronave" && c.codigo == estado)
                 .AnyAsync();
 
-            if (!existeEstado || estado == null)
+            if (!string.IsNullOrEmpty(estado) && !existeEstado)
             {
-                return RedirectToAction(nameof(Aeronaves), new { id, vista = "estado", mensaje = "Seleccione un estado operativo válido." });
+                ModelState.AddModelError("estado", "Seleccione un estado operativo válido.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var lista = await CargarAeronavesAsync(id, "estado", null);
+                return View("Aeronaves", lista);
             }
 
             var cambioMatricula = aeronave.matricula != nuevaMatricula;
@@ -422,39 +398,126 @@ namespace MoldeMVC_Core.Controllers
             return View(usuarios);
         }
 
-        public async Task<IActionResult> Reportes()
+        public async Task<IActionResult> Reportes(string? consulta, DateTime? desde, DateTime? hasta, string? ruta, string? aeronave, string? estado)
         {
             await LiberarReservasVencidasAsync();
 
+            var fechaDesde = desde == null ? DateTime.Today.AddDays(-30) : desde.Value.Date;
+            var fechaHasta = hasta == null ? DateTime.Today.AddDays(30) : hasta.Value.Date;
+
+            if (fechaHasta < fechaDesde)
+            {
+                ViewBag.Error = "La fecha hasta no puede ser anterior a la fecha desde.";
+                fechaHasta = fechaDesde;
+            }
+            else if ((fechaHasta - fechaDesde).TotalDays > 366)
+            {
+                ViewBag.Error = "El rango no puede superar 366 días.";
+                fechaHasta = fechaDesde.AddDays(366);
+            }
+
+            var inicio = fechaDesde;
+            var fin = fechaHasta;
+
             var vuelos = await _context.Vuelos
-                .Find(Builders<Vuelo>.Filter.Empty)
+                .Find(v => v.fechaOperacion >= inicio && v.fechaOperacion <= fin)
                 .SortByDescending(v => v.fechaOperacion)
                 .ThenBy(v => v.frecuencia.horaSalida)
                 .ToListAsync();
 
-            var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(Builders<Asignacion>.Filter.Empty);
-            Vuelo.CalcularOcupacion(vuelos, asignacionesQueOcupan);
-
-            var reservas = await _context.Reservas
-                .Find(Builders<Reserva>.Filter.Empty)
+            var rutas = await _context.Rutas
+                .Find(Builders<Ruta>.Filter.Empty)
+                .SortBy(r => r.idSql)
                 .ToListAsync();
 
+            var aeronaves = await _context.Aeronaves
+                .Find(Builders<Aeronave>.Filter.Empty)
+                .SortBy(a => a.matricula)
+                .ToListAsync();
+
+            if (!string.IsNullOrEmpty(ruta))
+            {
+                vuelos = vuelos.Where(v => v.ruta.origen.codigoIATA + "-" + v.ruta.destino.codigoIATA == ruta).ToList();
+            }
+
+            if (!string.IsNullOrEmpty(aeronave))
+            {
+                vuelos = vuelos.Where(v => v.aeronave != null && v.aeronave.matricula == aeronave).ToList();
+            }
+
+            if (!string.IsNullOrEmpty(estado))
+            {
+                vuelos = vuelos.Where(v => v.estado == estado).ToList();
+            }
+
+            var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(
+                Builders<Asignacion>.Filter.In(a => a.vueloId, vuelos.Select(v => v._id)));
+            Vuelo.CalcularOcupacion(vuelos, asignacionesQueOcupan);
+
+            var finDia = fin.AddDays(1);
+
+            var reservas = await _context.Reservas
+                .Find(r => r.fechaCreacion >= inicio && r.fechaCreacion < finDia)
+                .ToListAsync();
+
+            var reservaIds = reservas.Select(r => r._id).ToList();
             var asignaciones = await _context.Asignaciones
-                .Find(Builders<Asignacion>.Filter.Empty)
+                .Find(a => reservaIds.Contains(a.reservaId))
                 .ToListAsync();
 
             var compras = await _context.Compras
-                .Find(Builders<Compra>.Filter.Empty)
+                .Find(c => c.pagos.Any(p => p.fechaPago >= inicio && p.fechaPago < finDia))
                 .SortByDescending(c => c.fechaCompra)
                 .ToListAsync();
 
+            var todasLasReservas = await _context.Reservas
+                .Find(Builders<Reserva>.Filter.Empty)
+                .ToListAsync();
+
+            ViewBag.Consulta = consulta == "reservas" || consulta == "compras" ? consulta : "ocupacion";
+            ViewBag.Desde = fechaDesde.ToString("yyyy-MM-dd");
+            ViewBag.Hasta = fechaHasta.ToString("yyyy-MM-dd");
+            ViewBag.Ruta = ruta ?? "";
+            ViewBag.Aeronave = aeronave ?? "";
+            ViewBag.Estado = estado ?? "";
+            ViewBag.Rutas = rutas;
+            ViewBag.Aeronaves = aeronaves;
             ViewBag.Reservas = reservas;
+            ViewBag.CodigosReserva = todasLasReservas.ToDictionary(r => r._id, r => r.codigoReserva ?? "");
             ViewBag.Asignaciones = asignaciones;
             ViewBag.Compras = compras;
-            ViewBag.Desde = (vuelos.Count > 0 ? vuelos[vuelos.Count - 1].fechaOperacion : DateTime.Today).ToString("yyyy-MM-dd");
-            ViewBag.Hasta = (vuelos.Count > 0 ? vuelos[0].fechaOperacion : DateTime.Today).ToString("yyyy-MM-dd");
+            ViewBag.FinDia = finDia;
+            ViewBag.Inicio = inicio;
             ViewBag.Hora = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             return View(vuelos);
+        }
+
+        private async Task<List<Aeronave>> CargarAeronavesAsync(string? id, string? vista, string? mensaje)
+        {
+            var aeronaves = await _context.Aeronaves
+                .Find(Builders<Aeronave>.Filter.Empty)
+                .SortBy(a => a.matricula)
+                .ToListAsync();
+
+            var hoy = DateTime.Today;
+            var proximos = await _context.Vuelos
+                .Find(v => v.fechaOperacion >= hoy && v.aeronave != null && v.estado != "CANCELADO" && v.estado != "COMPLETADO")
+                .SortBy(v => v.fechaOperacion)
+                .ThenBy(v => v.frecuencia.horaSalida)
+                .ToListAsync();
+
+            var seleccionada = aeronaves.FirstOrDefault(a => a._id == id);
+            var estados = await _context.Catalogos
+                .Find(c => c.tipo == "EstadoAeronave")
+                .ToListAsync();
+
+            ViewBag.Proximos = proximos;
+            ViewBag.Seleccionada = seleccionada;
+            ViewBag.ProximosSeleccionada = seleccionada == null ? 0 : proximos.Count(v => v.aeronave != null && v.aeronave.aeronaveId == seleccionada._id);
+            ViewBag.Vista = vista == "estado" || vista == "asignaciones" ? vista : "consultar";
+            ViewBag.Estados = estados;
+            ViewBag.Mensaje = mensaje;
+            return aeronaves;
         }
 
         private async Task<bool> GenerarItinerarioAsync(DateTime fecha)
@@ -476,33 +539,22 @@ namespace MoldeMVC_Core.Controllers
                 .ToListAsync();
 
             var tramos = new List<Vuelo>();
-            var actual = vuelos
-                .Where(v => v.ruta.origen.codigoIATA == "UIO")
-                .OrderBy(v => v.frecuencia.horaSalida)
-                .FirstOrDefault();
 
-            for (var t = 1; t <= 4; t++)
+            foreach (var vuelo in vuelos.OrderBy(v => v.frecuencia.horaSalida))
             {
-                if (actual != null)
-                {
-                    tramos.Add(actual);
-                    var anterior = actual;
+                var anterior = tramos.LastOrDefault();
+                var regresoAQuito = anterior != null && anterior.ruta.destino.codigoIATA == "UIO";
 
-                    if (anterior.ruta.destino.codigoIATA == "UIO")
+                if (tramos.Count < Itinerario.MaximoTramos && !regresoAQuito)
+                {
+                    if (anterior == null ? vuelo.ruta.origen.codigoIATA == "UIO" : Itinerario.ConexionValida(anterior, vuelo))
                     {
-                        actual = null;
-                    }
-                    else
-                    {
-                        actual = vuelos
-                            .Where(v => v.ruta.origen.codigoIATA == anterior.ruta.destino.codigoIATA && v.Salida >= anterior.Llegada.AddMinutes(60) && !tramos.Contains(v))
-                            .OrderBy(v => v.frecuencia.horaSalida)
-                            .FirstOrDefault();
+                        tramos.Add(vuelo);
                     }
                 }
             }
 
-            if (tramos.Count < 2 || tramos[tramos.Count - 1].ruta.destino.codigoIATA != "UIO")
+            if (tramos.Count < 2 || tramos[tramos.Count - 1].ruta.destino.codigoIATA != "UIO" || !Itinerario.TramosContinuos(tramos))
             {
                 return false;
             }
@@ -548,9 +600,12 @@ namespace MoldeMVC_Core.Controllers
                 tramos = new List<TramoItinerario>()
             };
 
-            for (var t = 0; t < tramos.Count; t++)
+            var orden = 0;
+
+            foreach (var tramo in tramos)
             {
-                nuevo.tramos.Add(new TramoItinerario { idSql = siguienteTramo + t, orden = t + 1, vueloId = tramos[t]._id });
+                nuevo.tramos.Add(new TramoItinerario { idSql = siguienteTramo + orden, orden = orden + 1, vueloId = tramo._id });
+                orden++;
             }
 
             await _context.Itinerarios.InsertOneAsync(nuevo);
@@ -566,7 +621,7 @@ namespace MoldeMVC_Core.Controllers
             foreach (var reserva in pendientes.Where(r => r.Vencida))
             {
                 var reservaId = reserva._id;
-                reserva.estado = "EXPIRADA";
+                reserva.CambiarEstado("EXPIRADA");
                 await _context.Reservas.ReplaceOneAsync(r => r._id == reservaId, reserva);
 
                 var asignaciones = await _context.Asignaciones
@@ -613,21 +668,12 @@ namespace MoldeMVC_Core.Controllers
                 .Find(v => v.fechaOperacion == dia && v.estado != "CANCELADO")
                 .ToListAsync();
 
-            var salida = TimeSpan.Parse(horaSalida);
-            var llegada = TimeSpan.Parse(horaLlegada);
-            var margen = TimeSpan.FromMinutes(60);
-
             foreach (var otro in vuelosDia)
             {
-                if (otro._id != vueloId && otro.aeronave != null && otro.aeronave.aeronaveId == aeronaveId)
+                if (otro._id != vueloId && otro.aeronave != null && otro.aeronave.aeronaveId == aeronaveId
+                    && Vuelo.HorariosEnConflicto(horaSalida, horaLlegada, otro.frecuencia.horaSalida, otro.frecuencia.horaLlegada))
                 {
-                    var otraSalida = TimeSpan.Parse(otro.frecuencia.horaSalida);
-                    var otraLlegada = TimeSpan.Parse(otro.frecuencia.horaLlegada);
-
-                    if (salida < otraLlegada + margen && otraSalida < llegada + margen)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
 

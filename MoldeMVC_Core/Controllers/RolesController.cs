@@ -46,9 +46,10 @@ namespace MoldeMVC_Core.Controllers
         }
 
         // Muestra el formulario para registrar un nuevo rol
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
             ViewBag.PermisosActivos = new List<string>();
+            ViewBag.RolesExistentes = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
             return View();
         }
 

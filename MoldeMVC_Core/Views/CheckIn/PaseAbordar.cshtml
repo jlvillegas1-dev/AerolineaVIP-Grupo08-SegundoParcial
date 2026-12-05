@@ -1,0 +1,92 @@
+﻿@model MoldeMVC_Core.Models.Asignacion
+
+@{
+    ViewData["Title"] = "Pase de abordar";
+    var reserva = ViewBag.Reserva as MoldeMVC_Core.Models.Reserva;
+    var pasajero = ViewBag.Pasajero as MoldeMVC_Core.Models.Pasajero;
+    var emisor = ViewBag.Emisor as MoldeMVC_Core.Models.DatosEmisor;
+    var asiento = ViewBag.Asiento as string ?? "—";
+    var vuelo = Model.VueloAsignado;
+    var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pantallas.css" asp-append-version="true" />
+}
+
+<div class="pantalla-vip">
+    <div class="pantalla-encabezado">
+        <div>
+            <h1>Pase de abordar</h1>
+            <p class="pantalla-subtitulo">Comprobante del check-in registrado para el pasajero</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="btnImprimirPase" class="btn btn-dorado rounded-pill px-4"><i class="bi bi-printer"></i> Imprimir</button>
+        </div>
+    </div>
+
+    <div class="tarjeta-vip comprobante-imprimible" id="paseAbordar">
+        <div class="comprobante-cabecera">
+            <div>
+                <div class="fs-5 fw-bold"><i class="bi bi-airplane-engines-fill text-warning"></i> @(emisor == null ? "Aerolínea VIP" : emisor.nombreComercial)</div>
+                <div class="small text-muted">Comprobante de check-in</div>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold">N.º @Model.NumeroPaseAbordar</div>
+                <div class="small">Reserva @(reserva == null ? "—" : reserva.codigoReserva)</div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Pasajero</dt>
+                    <dd class="col-sm-7">@(pasajero == null ? "—" : pasajero.NombreCompleto)</dd>
+                    <dt class="col-sm-5">Documento</dt>
+                    <dd class="col-sm-7">@(pasajero == null ? "—" : pasajero.DocumentoTexto)</dd>
+                    <dt class="col-sm-5">Asiento</dt>
+                    <dd class="col-sm-7 fs-4 fw-bold">@asiento</dd>
+                    <dt class="col-sm-5">Check-in</dt>
+                    <dd class="col-sm-7">@(Model.checkIn == null ? "—" : Model.checkIn.fechaRegistro.ToString("dd/MM/yyyy HH:mm"))</dd>
+                </dl>
+            </div>
+            <div class="col-md-6">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Vuelo</dt>
+                    <dd class="col-sm-7">@(vuelo == null ? "—" : vuelo.CodigoTexto)</dd>
+                    <dt class="col-sm-5">Ruta</dt>
+                    <dd class="col-sm-7">@(vuelo == null ? "—" : vuelo.OrigenTexto + " → " + vuelo.DestinoTexto)</dd>
+                    <dt class="col-sm-5">Fecha</dt>
+                    <dd class="col-sm-7">@(vuelo == null ? "—" : dias[(int)vuelo.fechaOperacion.DayOfWeek] + " " + vuelo.FechaTexto)</dd>
+                    <dt class="col-sm-5">Horario</dt>
+                    <dd class="col-sm-7">@(vuelo == null ? "—" : vuelo.HorarioTexto)</dd>
+                    <dt class="col-sm-5">Aeronave</dt>
+                    <dd class="col-sm-7">@(vuelo == null ? "—" : vuelo.AeronaveTexto)</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="alert alert-info small mt-3 mb-0" role="note">
+            Presente este pase y su documento de identidad en el counter. El check-in se cierra a la hora de salida del vuelo.
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (reserva != null)
+        {
+            <a asp-controller="CheckIn" asp-action="Index" asp-route-codigoReserva="@reserva.codigoReserva" asp-route-numeroDocumento="@(pasajero == null ? "" : pasajero.numeroDocumento)" class="btn btn-outline-azul">Volver al check-in</a>
+        }
+        @if (User.IsInRole("Pasajero"))
+        {
+            <a asp-controller="Boleto" asp-action="Index" class="btn btn-outline-secondary">Ver mis boletos</a>
+        }
+        else
+        {
+            <a asp-controller="Comprobante" asp-action="Index" class="btn btn-outline-secondary">Ver comprobantes</a>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/checkin.js" asp-append-version="true"></script>
+}

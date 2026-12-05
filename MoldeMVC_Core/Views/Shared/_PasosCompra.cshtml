@@ -2,14 +2,15 @@
 
 @{
     var pasos = new[] { "Asientos", "Pasajeros", "Reserva", "Pago" };
+    var numero = 0;
 }
 
 <ol class="pasos-compra" aria-label="Pasos de la compra">
-    @for (var i = 0; i < pasos.Length; i++)
+    @foreach (var paso in pasos)
     {
-        var numero = i + 1;
+        numero++;
         <li class="@(numero < Model ? "completo" : numero == Model ? "activo" : "")" @(numero == Model ? "aria-current=step" : "")>
-            <span class="paso-numero">@numero</span> @pasos[i]
+            <span class="paso-numero">@numero</span> @paso
         </li>
     }
 </ol>

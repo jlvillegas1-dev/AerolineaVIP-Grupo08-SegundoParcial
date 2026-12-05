@@ -125,17 +125,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 //*******************************************************************************
 builder.Services.AddScoped<ServicioPermisos>();
 
-// Configurar la sesion para mantener el estado del usuario
-builder.Services.AddSession(options =>
-{
-    //configurar la sesion para un lapso de tiempo de 30 minutos
-    options.IdleTimeout = TimeSpan.FromMinutes(30);
-    options.Cookie.HttpOnly = true;
-    options.Cookie.IsEssential = true;
-});
-
 var app = builder.Build();
-app.UseSession(); // Usar la sesión
 //************** Aplicar Migraciones Automáticamente **********************
 using (var scope = app.Services.CreateScope())
 {

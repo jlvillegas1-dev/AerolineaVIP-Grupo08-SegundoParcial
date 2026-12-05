@@ -8,6 +8,18 @@ namespace MoldeMVC_Core.Models
     [ModelMetadataType(typeof(AeronaveMetadata))]
     public partial class Aeronave
     {
+        // ---------- REGLAS DE NEGOCIO ----------
+        public bool AsientoValido(int numeroAsiento)
+        {
+            return asientos.Any(a => a.numeroAsiento == numeroAsiento);
+        }
+
+        public string CodigoAsiento(int numeroAsiento)
+        {
+            var asiento = asientos.FirstOrDefault(a => a.numeroAsiento == numeroAsiento);
+
+            return asiento == null ? numeroAsiento.ToString() : asiento.codigo;
+        }
     }
 
     public class AeronaveMetadata

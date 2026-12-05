@@ -380,8 +380,8 @@ namespace MoldeMVC_Core.Controllers
             var fecha = DateTime.SpecifyKind(form.fechaOperacion.Date, DateTimeKind.Utc);
 
             // 2. La fecha debe caer en el dia de la frecuencia (1 = lunes ... 7 = domingo)
-            int dia = ((int)fecha.DayOfWeek + 6) % 7 + 1;
-            if (dia != frecuencia.diaSemana)
+            int dia = Vuelo.DiaSemana(fecha);
+            if (!frecuencia.OperaEnFecha(fecha))
             {
                 ModelState.AddModelError(nameof(Vuelo.fechaOperacion),
                     $"La fecha cae {Dias[dia]}, pero esta frecuencia opera los {Dias[frecuencia.diaSemana]}.");
@@ -446,14 +446,10 @@ namespace MoldeMVC_Core.Controllers
                         }
 
                         var mismoDia = await _context.Vuelos.Find(filtroMismoDia).ToListAsync();
-                        var salida = TimeSpan.Parse(frecuencia.horaSalida);
-                        var llegada = TimeSpan.Parse(frecuencia.horaLlegada);
-                        var margen = TimeSpan.FromMinutes(60);
 
                         // Gracias al embebido, el horario de cada vuelo ya viene en su documento
                         var cruce = mismoDia.FirstOrDefault(o =>
-                            salida < TimeSpan.Parse(o.frecuencia.horaLlegada) + margen &&
-                            TimeSpan.Parse(o.frecuencia.horaSalida) < llegada + margen);
+                            Vuelo.HorariosEnConflicto(frecuencia.horaSalida, frecuencia.horaLlegada, o.frecuencia.horaSalida, o.frecuencia.horaLlegada));
 
                         if (cruce != null)
                         {

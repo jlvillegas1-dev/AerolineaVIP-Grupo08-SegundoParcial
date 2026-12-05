@@ -1,0 +1,16 @@
+﻿@model MoldeMVC_Core.Models.Reserva
+
+@{
+    var i = 0;
+}
+@foreach (var pasajero in Model.pasajeros)
+{
+    <input type="hidden" asp-for="pasajeros[i].tipoDocumento.codigo" />
+    <input type="hidden" asp-for="pasajeros[i].numeroDocumento" />
+    <input type="hidden" asp-for="pasajeros[i].nombres" />
+    <input type="hidden" asp-for="pasajeros[i].apellidos" />
+    <input type="hidden" asp-for="pasajeros[i].fechaNacimiento" asp-format="{0:yyyy-MM-dd}" />
+    <input type="hidden" asp-for="pasajeros[i].correo" />
+    <input type="hidden" asp-for="pasajeros[i].telefono" />
+    i++;
+}

@@ -445,8 +445,10 @@ namespace MoldeMVC_Core.Controllers
             }
 
             var listaDias = new List<SelectListItem>();
+            var dias = new[] { 1, 2, 3, 4, 5, 6, 7 };
 
-            for (var d = 1; d <= 7; d++)
+            // 1 = lunes ... 7 = domingo
+            foreach (var d in dias)
             {
                 listaDias.Add(new SelectListItem(Vuelo.NombreDia(d), d.ToString(), d == dia));
             }

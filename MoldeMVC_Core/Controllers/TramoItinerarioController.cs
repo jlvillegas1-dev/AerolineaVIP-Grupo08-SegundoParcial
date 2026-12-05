@@ -460,7 +460,7 @@ namespace MoldeMVC_Core.Controllers
             {
                 var vueloAnterior = vuelos[anterior.vueloId];
 
-                if (vueloAnterior.ruta.destino.codigoIATA != vuelo.ruta.origen.codigoIATA || vueloAnterior.Llegada.AddMinutes(60) > vuelo.Salida)
+                if (!Itinerario.ConexionValida(vueloAnterior, vuelo))
                 {
                     ModelState.AddModelError("vueloId", "El tramo debe salir de " + vueloAnterior.ruta.destino.localidad + " al menos 60 minutos después de la llegada del tramo " + anterior.orden + ".");
                 }
@@ -472,7 +472,7 @@ namespace MoldeMVC_Core.Controllers
             {
                 var vueloSiguiente = vuelos[siguiente.vueloId];
 
-                if (vuelo.ruta.destino.codigoIATA != vueloSiguiente.ruta.origen.codigoIATA || vuelo.Llegada.AddMinutes(60) > vueloSiguiente.Salida)
+                if (!Itinerario.ConexionValida(vuelo, vueloSiguiente))
                 {
                     ModelState.AddModelError("vueloId", "El tramo debe llegar a " + vueloSiguiente.ruta.origen.localidad + " al menos 60 minutos antes de la salida del tramo " + siguiente.orden + ".");
                 }

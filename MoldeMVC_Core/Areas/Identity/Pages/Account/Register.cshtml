@@ -16,7 +16,7 @@
             <p>Regístrate para reservar y comprar tus pasajes</p>
         </div>
         <div class="card-body p-4">
-            <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" onsubmit="return validarCedula()">
+            <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-con-cedula">
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -45,7 +45,7 @@
                     <div class="col-md-6">
                         @*Nuevo campo rol*@
                         <div class="form-floating">
-                            <select asp-for="Input.Rol" class="form-select" aria-required="true" onchange="mostrarDescripcionRol()">
+                            <select asp-for="Input.Rol" class="form-select" aria-required="true">
                                 <option value="">Seleccione un rol</option>
                                 <option value="Cliente">Cliente</option>
                                 <option value="Pasajero">Pasajero</option>
@@ -80,7 +80,7 @@
                 </ul>
 
                 <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="chkVerContrasena" onclick="verContrasena()" />
+                    <input class="form-check-input" type="checkbox" id="chkVerContrasena" />
                     <label class="form-check-label" for="chkVerContrasena">Mostrar contraseñas</label>
                 </div>
 
@@ -131,55 +131,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
-    <script>
-        function mostrarDescripcionRol() {
-            var rol = document.getElementById("Input_Rol").value;
-            var texto = "";
-
-            if (rol === "Cliente") {
-                texto = "Busca, reserva y compra pasajes, y ve los boletos comprados a su nombre.";
-            } else if (rol === "Pasajero") {
-                texto = "Solo ve sus boletos y hace su check-in con su cédula.";
-            }
-
-            document.getElementById("descripcionRol").textContent = texto;
-        }
-
-        mostrarDescripcionRol();
-
-        function verContrasena() {
-            var tipo = document.getElementById("chkVerContrasena").checked ? "text" : "password";
-            document.getElementById("Input_Password").type = tipo;
-            document.getElementById("Input_ConfirmPassword").type = tipo;
-        }
-
-        var reglasContrasena = {
-            longitud: function (valor) { return valor.length >= 8; },
-            mayuscula: function (valor) { return /\p{Lu}/u.test(valor); },
-            minuscula: function (valor) { return /\p{Ll}/u.test(valor); },
-            numero: function (valor) { return /[0-9]/.test(valor); },
-            simbolo: function (valor) { return /[^\p{L}\p{N}]/u.test(valor); }
-        };
-
-        document.getElementById("Input_Password").addEventListener("input", function () {
-            var valor = this.value;
-            document.querySelectorAll("#requisitosContrasena li").forEach(function (item) {
-                var cumple = reglasContrasena[item.dataset.regla](valor);
-                item.classList.toggle("cumple", cumple);
-                item.querySelector("i").className = cumple ? "bi bi-check-circle-fill" : "bi bi-circle";
-            });
-        });
-
-        function validarCedula() {
-            var cedula = document.getElementById("Input_PhoneNumber").value;
-
-            var resultado = validarCedulaJS(cedula);
-            if (!resultado) {
-                alert("Cédula inválida " + cedula);
-            }
-
-            return resultado;
-        }
-    </script>
+    <script src="~/js/cuenta.js" asp-append-version="true"></script>
 }

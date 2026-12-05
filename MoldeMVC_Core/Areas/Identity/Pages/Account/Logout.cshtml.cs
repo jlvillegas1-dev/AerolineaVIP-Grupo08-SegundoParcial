@@ -27,9 +27,6 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account
         {
             await _signInManager.SignOutAsync();
             _logger.LogInformation("User logged out.");
-
-            // Remover los datos de sesión del usuario
-            HttpContext.Session.Clear();
             if (returnUrl != null)
             {
                 return LocalRedirect(returnUrl);

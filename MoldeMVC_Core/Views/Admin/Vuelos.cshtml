@@ -16,6 +16,7 @@
     var estadoElegido = ViewBag.Estado as string ?? "";
     var mensaje = ViewBag.Mensaje as string;
     var error = ViewBag.Error as string;
+    var generar = (MoldeMVC_Core.Models.Vuelo)ViewBag.Generar;
     var estados = new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" };
 }
 
@@ -49,7 +50,7 @@
     <div class="tab-content">
         <div class="tab-pane fade show active" id="pestanaVuelos" role="tabpanel">
             <div class="tarjeta-vip">
-                <form id="formFiltro" asp-controller="Admin" asp-action="Vuelos" method="get" onsubmit="return rangoValido()">
+                <form id="formFiltro" asp-controller="Admin" asp-action="Vuelos" method="get">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-3">
                             <label for="filtroDesde" class="form-label">Fecha desde <span class="obligatorio">*</span></label>
@@ -66,7 +67,7 @@
                                 @foreach (var ruta in rutas)
                                 {
                                     var valor = ruta.origen.codigoIATA + "-" + ruta.destino.codigoIATA;
-                                    <option value="@valor">@ruta.RutaTexto</option>
+                                    <option value="@valor" selected="@(valor == rutaElegida)">@ruta.RutaTexto</option>
                                 }
                             </select>
                         </div>
@@ -76,7 +77,7 @@
                                 <option value="">Todos</option>
                                 @foreach (var estado in estados)
                                 {
-                                    <option value="@estado">@estado</option>
+                                    <option value="@estado" selected="@(estado == estadoElegido)">@estado</option>
                                 }
                             </select>
                         </div>
@@ -84,13 +85,11 @@
                     <div id="errorRango" class="text-danger small mt-2" role="alert">@error</div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" class="btn btn-dorado"><i class="bi bi-funnel"></i> Filtrar</button>
-                        <button type="button" class="btn btn-outline-azul" onclick="generarVuelos()"><i class="bi bi-calendar-plus"></i> Generar vuelos</button>
                     </div>
                 </form>
-                <form id="formGenerar" asp-controller="Admin" asp-action="GenerarVuelos" method="post">
-                    <input type="hidden" id="generarDesde" name="desde" />
-                    <input type="hidden" id="generarHasta" name="hasta" />
-                </form>
+                <hr />
+                <h2 class="tarjeta-titulo"><i class="bi bi-calendar-plus"></i> Generar vuelos según las frecuencias aprobadas</h2>
+                <partial name="_FormularioGenerarVuelos" model="generar" />
                 @if (!string.IsNullOrEmpty(mensaje))
                 {
                     <div id="mensajeVuelos" class="alert alert-info mt-3 mb-0" role="status">@mensaje</div>
@@ -268,42 +267,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        document.getElementById("filtroRuta").value = "@rutaElegida";
-        document.getElementById("filtroEstado").value = "@estadoElegido";
-
-        function rangoValido() {
-            var desde = document.getElementById("filtroDesde").value;
-            var hasta = document.getElementById("filtroHasta").value;
-            var error = "";
-            if (!desde || !hasta) {
-                error = "Las fechas desde y hasta son obligatorias.";
-            } else if (hasta < desde) {
-                error = "La fecha hasta no puede ser anterior a la fecha desde.";
-            } else if ((new Date(hasta) - new Date(desde)) / 86400000 > 366) {
-                error = "El rango no puede superar 366 días.";
-            }
-            document.getElementById("errorRango").textContent = error;
-            return error === "";
-        }
-
-        function generarVuelos() {
-            if (!rangoValido()) {
-                return;
-            }
-            var desde = document.getElementById("filtroDesde").value;
-            var hasta = document.getElementById("filtroHasta").value;
-            if (desde < "@(DateTime.Today.AddDays(7).ToString("yyyy-MM-dd"))") {
-                document.getElementById("errorRango").textContent = "Para generar vuelos la fecha desde debe ser desde el @(DateTime.Today.AddDays(7).ToString("dd/MM/yyyy")) (7 días de anticipación).";
-                return;
-            }
-            if ((new Date(hasta) - new Date(desde)) / 86400000 > 92) {
-                document.getElementById("errorRango").textContent = "Para generar vuelos el rango no puede superar 92 días.";
-                return;
-            }
-            document.getElementById("generarDesde").value = desde;
-            document.getElementById("generarHasta").value = hasta;
-            document.getElementById("formGenerar").submit();
-        }
-    </script>
+    <script src="~/js/admin-vuelos.js" asp-append-version="true"></script>
 }

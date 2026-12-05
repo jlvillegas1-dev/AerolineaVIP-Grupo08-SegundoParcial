@@ -7,6 +7,7 @@
     var destino = ViewBag.Destino as string ?? "";
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
     var suficientes = !Model.Any(v => !(v.Comercializable && v.AsientosDisponibles >= pasajeros));
+    var tramo = 0;
 }
 
 @section Styles {
@@ -28,13 +29,13 @@
         </div>
     }
 
-    @for (var t = 0; t < Model.Count; t++)
+    @foreach (var vuelo in Model)
     {
-        var vuelo = Model[t];
+        tramo++;
         var disponibles = vuelo.AsientosDisponibles ?? 0;
 
         <div class="barra-vuelo">
-            <div><span class="dato-titulo">@(Model.Count > 1 ? "Tramo " + (t + 1) + " · Vuelo" : "Vuelo")</span><span class="dato-valor">@vuelo.CodigoTexto</span></div>
+            <div><span class="dato-titulo">@(Model.Count > 1 ? "Tramo " + tramo + " · Vuelo" : "Vuelo")</span><span class="dato-valor">@vuelo.CodigoTexto</span></div>
             <div><span class="dato-titulo">Fecha</span><span class="dato-valor">@dias[(int)vuelo.fechaOperacion.DayOfWeek] @vuelo.FechaTexto</span></div>
             <div><span class="dato-titulo">Ruta</span><span class="dato-valor">@vuelo.ruta.origen.localidad (@vuelo.ruta.origen.codigoIATA) → @vuelo.ruta.destino.localidad (@vuelo.ruta.destino.codigoIATA)</span></div>
             <div><span class="dato-titulo">Horario</span><span class="dato-valor">@vuelo.HorarioTexto</span></div>
@@ -79,7 +80,7 @@
     <div class="tarjeta-vip">
         <div id="mensajeDisponibilidad" class="alert alert-info" role="status">Disponibilidad calculada a las @ViewBag.Hora. Se comprobará nuevamente al confirmar la reserva.</div>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" id="btnActualizar" class="btn btn-outline-azul" onclick="actualizarDisponibilidad()"><i class="bi bi-arrow-clockwise"></i> Actualizar disponibilidad</button>
+            <button type="button" id="btnActualizar" class="btn btn-outline-azul"><i class="bi bi-arrow-clockwise"></i> Actualizar disponibilidad</button>
             @if (!User.IsInRole("Pasajero"))
             {
                 if (suficientes)
@@ -97,15 +98,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        function actualizarDisponibilidad() {
-            var boton = document.getElementById("btnActualizar");
-            boton.disabled = true;
-            boton.textContent = "Actualizando disponibilidad…";
-            document.querySelectorAll(".mapa-consulta").forEach(function (mapa) {
-                mapa.style.opacity = ".5";
-            });
-            window.location.reload();
-        }
-    </script>
+    <script src="~/js/disponibilidad.js" asp-append-version="true"></script>
 }

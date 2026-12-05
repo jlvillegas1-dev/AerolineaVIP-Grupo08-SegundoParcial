@@ -161,15 +161,17 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account.Manage
         private string FormatKey(string unformattedKey)
         {
             var result = new StringBuilder();
-            int currentPosition = 0;
-            while (currentPosition + 4 < unformattedKey.Length)
+            var contador = 0;
+
+            foreach (var caracter in unformattedKey)
             {
-                result.Append(unformattedKey.AsSpan(currentPosition, 4)).Append(' ');
-                currentPosition += 4;
-            }
-            if (currentPosition < unformattedKey.Length)
-            {
-                result.Append(unformattedKey.AsSpan(currentPosition));
+                if (contador > 0 && contador % 4 == 0)
+                {
+                    result.Append(' ');
+                }
+
+                result.Append(caracter);
+                contador++;
             }
 
             return result.ToString().ToLowerInvariant();

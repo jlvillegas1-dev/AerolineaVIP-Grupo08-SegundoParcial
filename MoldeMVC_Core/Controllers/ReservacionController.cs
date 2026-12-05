@@ -25,28 +25,15 @@ namespace MoldeMVC_Core.Controllers
 
         public async Task<IActionResult> SeleccionAsiento(string id, int pasajeros)
         {
-            var ids = await IdsDeOpcionAsync(id);
-
-            if (ids.Count == 0)
+            var reservas = new Reserva
             {
-                return NotFound();
-            }
+                opcionId = id,
+                cantidadPasajeros = Reserva.CantidadPasajerosValida(pasajeros) ? pasajeros : 1
+            };
 
-            var mismosVuelos = string.Join(",", VuelosSesion()) == string.Join(",", ids);
+            var lista = await VuelosDeLaReservaAsync(reservas);
 
-            if (pasajeros == 0 && mismosVuelos)
-            {
-                pasajeros = CantidadSesion();
-            }
-
-            if (pasajeros < 1 || pasajeros > 7)
-            {
-                pasajeros = 1;
-            }
-
-            var lista = await VuelosPorIdsAsync(ids);
-
-            if (lista.Count != ids.Count)
+            if (lista.Count == 0)
             {
                 return NotFound();
             }
@@ -56,266 +43,111 @@ namespace MoldeMVC_Core.Controllers
                 return RedirectToAction("Buscar", "Busqueda", new { mensaje = "El vuelo seleccionado ya no está disponible para la venta." });
             }
 
-            if (!mismosVuelos || CantidadSesion() != pasajeros)
-            {
-                HttpContext.Session.Clear();
-            }
-
-            GuardarVuelosSesion(ids);
-            HttpContext.Session.SetString("CompraOpcion", id);
-            HttpContext.Session.SetString("CompraCantidad", pasajeros.ToString());
-
-            await PrepararSeleccionAsync(lista, pasajeros);
-            return View(lista);
+            await PrepararSeleccionAsync(reservas, lista);
+            return View(reservas);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SeleccionAsiento(int[] asientos)
+        public async Task<IActionResult> SeleccionAsiento([Bind("opcionId,cantidadPasajeros,asientosElegidos,pasajeros")] Reserva reservas)
         {
-            var ids = VuelosSesion();
-            var cantidad = CantidadSesion();
+            var lista = await VuelosDeLaReservaAsync(reservas);
 
-            if (ids.Count == 0 || cantidad < 1)
+            if (lista.Count == 0)
             {
                 return RedirectToAction("Buscar", "Busqueda");
             }
 
-            var lista = await VuelosPorIdsAsync(ids);
+            await LiberarReservasVencidasAsync();
 
-            if (lista.Count != ids.Count)
-            {
-                return RedirectToAction("Buscar", "Busqueda");
-            }
-
-            var codigos = await CodigosPorVueloAsync(lista);
-
-            if (asientos.Length != lista.Count * cantidad)
-            {
-                ModelState.AddModelError("", "Falta asignar asiento a uno de los pasajeros.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                for (var t = 1; t <= lista.Count; t++)
-                {
-                    var vuelo = lista[t - 1];
-                    var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(
-                        Builders<Asignacion>.Filter.Eq(a => a.vueloId, vuelo._id));
-                    var usados = new List<int>();
-
-                    for (var p = 1; p <= cantidad; p++)
-                    {
-                        var numero = asientos[(t - 1) * cantidad + (p - 1)];
-                        var codigo = Asignacion.CodigoAsiento(codigos, vuelo._id, numero);
-
-                        if (!codigos.ContainsKey(vuelo._id + "-" + numero))
-                        {
-                            ModelState.AddModelError("", "El asiento " + numero + " no existe en la aeronave del tramo " + t + ".");
-                        }
-                        else if (usados.Contains(numero))
-                        {
-                            ModelState.AddModelError("", "El asiento " + codigo + " del tramo " + t + " está elegido para dos pasajeros.");
-                        }
-                        else if (asignacionesQueOcupan.Any(a => a.numeroAsiento == numero))
-                        {
-                            ModelState.AddModelError("", "El asiento " + codigo + " del tramo " + t + " ya no está disponible. Elija otro asiento.");
-                        }
-
-                        usados.Add(numero);
-                    }
-                }
-            }
-
-            if (!ModelState.IsValid)
-            {
-                await PrepararSeleccionAsync(lista, cantidad);
-                return View(lista);
-            }
-
-            GuardarAsientosSesion(asientos, lista.Count, cantidad);
-            return RedirectToAction(nameof(Pasajeros));
-        }
-
-        public async Task<IActionResult> Pasajeros()
-        {
-            var ids = VuelosSesion();
-            var cantidad = CantidadSesion();
-            var asientos = AsientosSesion();
-
-            if (ids.Count == 0 || cantidad < 1)
-            {
-                return RedirectToAction("Buscar", "Busqueda");
-            }
-
-            if (asientos.Count != ids.Count * cantidad)
-            {
-                return RedirectToAction(nameof(SeleccionAsiento), new { id = HttpContext.Session.GetString("CompraOpcion"), pasajeros = cantidad });
-            }
-
-            var lista = await VuelosPorIdsAsync(ids);
-            var guardados = PasajerosSesion();
-            var pasajeros = new List<Pasajero>();
-
-            for (var p = 1; p <= cantidad; p++)
-            {
-                if (p <= guardados.Count)
-                {
-                    pasajeros.Add(guardados[p - 1]);
-                }
-                else
-                {
-                    pasajeros.Add(new Pasajero { tipoDocumento = new TipoDocumento { codigo = "CEDULA", descripcion = "Cédula de identidad" } });
-                }
-            }
-
-            await PrepararPasajerosAsync(lista, asientos, cantidad);
-            return View(pasajeros);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Pasajeros(List<Pasajero> pasajeros)
-        {
-            var ids = VuelosSesion();
-            var cantidad = CantidadSesion();
-            var asientos = AsientosSesion();
-
-            if (ids.Count == 0 || cantidad < 1 || asientos.Count != ids.Count * cantidad)
-            {
-                return RedirectToAction("Buscar", "Busqueda");
-            }
-
-            var lista = await VuelosPorIdsAsync(ids);
-            var tipos = await _context.Catalogos
-                .Find(c => c.tipo == "TipoDocumentoIdentidad")
+            var aeronaves = await _context.Aeronaves
+                .Find(Builders<Aeronave>.Filter.Empty)
                 .ToListAsync();
 
-            if (pasajeros.Count != cantidad)
+            var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(
+                Builders<Asignacion>.Filter.In(a => a.vueloId, lista.Select(v => v._id)));
+
+            var errores = reservas.ErroresAsientos(lista, aeronaves, asignacionesQueOcupan);
+
+            foreach (var vuelo in lista)
             {
-                ModelState.AddModelError("", "Complete y guarde los datos de todos los pasajeros.");
-            }
-
-            for (var i = 0; i < pasajeros.Count; i++)
-            {
-                var pasajero = pasajeros[i];
-                var prefijo = "[" + i + "].";
-
-                ModelState.Remove(prefijo + "_id");
-                ModelState.Remove(prefijo + "tipoDocumento.descripcion");
-
-                if (pasajero.tipoDocumento == null)
+                if (!vuelo.Comercializable)
                 {
-                    pasajero.tipoDocumento = new TipoDocumento { codigo = "", descripcion = "" };
-                }
-
-                var codigo = pasajero.tipoDocumento.codigo;
-                var numero = pasajero.numeroDocumento;
-                var tipo = tipos.FirstOrDefault(x => x.codigo == codigo);
-
-                if (tipo == null)
-                {
-                    ModelState.AddModelError(prefijo + "tipoDocumento.codigo", "Seleccione el tipo de documento.");
-                }
-                else
-                {
-                    pasajero.tipoDocumento.descripcion = tipo.descripcion;
-                }
-
-                if (codigo == "CEDULA" && !string.IsNullOrEmpty(numero) && !pasajero.CedulaValida(numero))
-                {
-                    ModelState.AddModelError(prefijo + "numeroDocumento", "Cédula inválida " + numero);
-                }
-
-                var repetido = false;
-
-                for (var j = 0; j < i; j++)
-                {
-                    if (pasajeros[j].tipoDocumento != null && pasajeros[j].tipoDocumento.codigo == codigo && pasajeros[j].numeroDocumento == numero)
-                    {
-                        repetido = true;
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(numero) && repetido)
-                {
-                    ModelState.AddModelError(prefijo + "numeroDocumento", "Este documento ya está registrado para otro pasajero de esta reserva.");
-                }
-
-                if (pasajero.fechaNacimiento != null && (pasajero.fechaNacimiento.Value.Date > DateTime.Today || pasajero.fechaNacimiento.Value.Year < 1900))
-                {
-                    ModelState.AddModelError(prefijo + "fechaNacimiento", "La fecha debe ser posterior a 01/01/1900 y no puede ser futura.");
+                    errores.Add("El vuelo " + vuelo.CodigoTexto + " ya no está disponible para la venta.");
                 }
             }
 
-            if (!ModelState.IsValid)
+            ModelState.Clear();
+
+            if (errores.Count > 0)
             {
-                await PrepararPasajerosAsync(lista, asientos, cantidad);
-                return View(pasajeros);
+                foreach (var error in errores)
+                {
+                    ModelState.AddModelError("", error);
+                }
+
+                await PrepararSeleccionAsync(reservas, lista);
+                return View(reservas);
             }
 
-            foreach (var pasajero in pasajeros)
-            {
-                pasajero.numeroDocumento = pasajero.numeroDocumento.Trim().ToUpper();
-                pasajero.nombres = pasajero.nombres.Trim();
-                pasajero.apellidos = pasajero.apellidos.Trim();
-            }
-
-            GuardarPasajerosSesion(pasajeros);
-            return RedirectToAction(nameof(Confirmar));
-        }
-
-        public async Task<IActionResult> Confirmar()
-        {
-            var ids = VuelosSesion();
-            var cantidad = CantidadSesion();
-            var asientos = AsientosSesion();
-            var pasajeros = PasajerosSesion();
-
-            if (ids.Count == 0 || cantidad < 1)
-            {
-                return RedirectToAction("Buscar", "Busqueda");
-            }
-
-            if (asientos.Count != ids.Count * cantidad)
-            {
-                return RedirectToAction(nameof(SeleccionAsiento), new { id = HttpContext.Session.GetString("CompraOpcion"), pasajeros = cantidad });
-            }
-
-            if (pasajeros.Count != cantidad)
-            {
-                return RedirectToAction(nameof(Pasajeros));
-            }
-
-            var lista = await VuelosPorIdsAsync(ids);
-            await PrepararConfirmacionAsync(lista, asientos, cantidad);
-            return View(pasajeros);
+            CompletarPasajeros(reservas);
+            await PrepararPasajerosAsync(reservas, lista);
+            return View("Pasajeros", reservas);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Confirmar(string? accion, bool aceptaCondiciones)
+        public async Task<IActionResult> Pasajeros([Bind("opcionId,cantidadPasajeros,asientosElegidos,pasajeros")] Reserva reservas, string? accion)
         {
-            var ids = VuelosSesion();
-            var cantidad = CantidadSesion();
-            var asientos = AsientosSesion();
-            var pasajeros = PasajerosSesion();
+            ModelState.Remove("usuarioId");
+            ModelState.Remove("estado");
 
-            if (ids.Count == 0 || cantidad < 1 || asientos.Count != ids.Count * cantidad || pasajeros.Count != cantidad)
-            {
-                return RedirectToAction(nameof(MisReservas));
-            }
+            var lista = await VuelosDeLaReservaAsync(reservas);
 
-            var lista = await VuelosPorIdsAsync(ids);
-
-            if (lista.Count != ids.Count)
+            if (lista.Count == 0 || !Reserva.CantidadPasajerosValida(reservas.Cantidad) || reservas.asientosElegidos.Count != lista.Count * reservas.Cantidad)
             {
                 return RedirectToAction("Buscar", "Busqueda");
             }
 
-            if (!aceptaCondiciones)
+            if (accion == "asientos")
             {
-                ModelState.AddModelError("aceptaCondiciones", "Debes aceptar las condiciones de la reserva.");
+                ModelState.Clear();
+                await PrepararSeleccionAsync(reservas, lista);
+                return View("SeleccionAsiento", reservas);
+            }
+
+            await ValidarPasajerosAsync(reservas);
+
+            if (!ModelState.IsValid)
+            {
+                await PrepararPasajerosAsync(reservas, lista);
+                return View(reservas);
+            }
+
+            ModelState.Clear();
+            await PrepararConfirmacionAsync(reservas, lista);
+            return View("Confirmar", reservas);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Confirmar([Bind("opcionId,cantidadPasajeros,asientosElegidos,pasajeros,aceptaCondiciones")] Reserva reservas, string? accion)
+        {
+            ModelState.Remove("usuarioId");
+            ModelState.Remove("estado");
+
+            var lista = await VuelosDeLaReservaAsync(reservas);
+
+            if (lista.Count == 0 || !Reserva.CantidadPasajerosValida(reservas.Cantidad))
+            {
+                return RedirectToAction("Buscar", "Busqueda");
+            }
+
+            if (accion == "modificar")
+            {
+                ModelState.Clear();
+                await PrepararPasajerosAsync(reservas, lista);
+                return View("Pasajeros", reservas);
             }
 
             var usuarioId = _userManager.GetUserId(User);
@@ -325,16 +157,36 @@ namespace MoldeMVC_Core.Controllers
                 return Challenge();
             }
 
-            await LiberarReservasVencidasAsync();
+            if (!reservas.aceptaCondiciones)
+            {
+                ModelState.AddModelError("aceptaCondiciones", "Debes aceptar las condiciones de la reserva.");
+            }
 
+            await LiberarReservasVencidasAsync();
+            await ValidarPasajerosAsync(reservas);
+
+            var ids = lista.Select(v => v._id).ToList();
             var codigos = await CodigosPorVueloAsync(lista);
-            var errores = new List<string>();
+            var aeronaves = await _context.Aeronaves
+                .Find(Builders<Aeronave>.Filter.Empty)
+                .ToListAsync();
+
+            var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(
+                Builders<Asignacion>.Filter.In(a => a.vueloId, ids));
+
+            var errores = reservas.ErroresAsientos(lista, aeronaves, asignacionesQueOcupan);
+
+            Vuelo.CalcularOcupacion(lista, asignacionesQueOcupan);
 
             foreach (var vuelo in lista)
             {
                 if (!vuelo.Comercializable)
                 {
                     errores.Add("El vuelo " + vuelo.CodigoTexto + " ya no está disponible para la venta.");
+                }
+                else if (!vuelo.PuedeRegistrarOcupacion(reservas.Cantidad))
+                {
+                    errores.Add("El vuelo " + vuelo.CodigoTexto + " no tiene asientos suficientes: la capacidad máxima es de " + Vuelo.CapacidadMaxima + " asientos.");
                 }
             }
 
@@ -351,38 +203,14 @@ namespace MoldeMVC_Core.Controllers
 
             foreach (var asignacion in asignacionesUsuario)
             {
-                var reserva = reservasUsuario.First(r => r._id == asignacion.reservaId);
+                var reservaActiva = reservasUsuario.First(r => r._id == asignacion.reservaId);
                 var vuelo = lista.First(v => v._id == asignacion.vueloId);
-                errores.Add("Ya tienes la reserva activa " + reserva.codigoReserva + " para el vuelo " + vuelo.CodigoTexto + ".");
-            }
-
-            for (var t = 1; t <= lista.Count; t++)
-            {
-                var vuelo = lista[t - 1];
-                var asignacionesQueOcupan = await _context.ObtenerAsignacionesQueOcupanAsync(
-                    Builders<Asignacion>.Filter.Eq(a => a.vueloId, vuelo._id));
-                Vuelo.CalcularOcupacion(new List<Vuelo> { vuelo }, asignacionesQueOcupan);
-                var capacidad = vuelo.Capacidad ?? 0;
-
-                if ((vuelo.AsientosDisponibles ?? 0) < cantidad)
-                {
-                    errores.Add("El vuelo " + vuelo.CodigoTexto + " no tiene asientos suficientes: la capacidad máxima es de " + capacidad + " asientos.");
-                }
-
-                for (var p = 1; p <= cantidad; p++)
-                {
-                    var numero = asientos[t + "-" + p];
-
-                    if (asignacionesQueOcupan.Any(a => a.numeroAsiento == numero))
-                    {
-                        errores.Add("El asiento " + Asignacion.CodigoAsiento(codigos, vuelo._id, numero) + " del vuelo " + vuelo.CodigoTexto + " ya no está disponible. Elija otro asiento.");
-                    }
-                }
+                errores.Add("Ya tienes la reserva activa " + reservaActiva.codigoReserva + " para el vuelo " + vuelo.CodigoTexto + ".");
             }
 
             var existentes = new List<Pasajero?>();
 
-            foreach (var pasajero in pasajeros)
+            foreach (var pasajero in reservas.pasajeros)
             {
                 var tipo = pasajero.tipoDocumento.codigo;
                 var numero = pasajero.numeroDocumento;
@@ -416,8 +244,8 @@ namespace MoldeMVC_Core.Controllers
 
             if (!ModelState.IsValid)
             {
-                await PrepararConfirmacionAsync(lista, asientos, cantidad);
-                return View(pasajeros);
+                await PrepararConfirmacionAsync(reservas, lista);
+                return View(reservas);
             }
 
             try
@@ -429,10 +257,11 @@ namespace MoldeMVC_Core.Controllers
 
                 var siguientePasajero = ultimoPasajero == null ? 1 : ultimoPasajero.idSql + 1;
                 var pasajeroIds = new List<string>();
+                var posicionPasajero = 0;
 
-                for (var i = 0; i < pasajeros.Count; i++)
+                foreach (var pasajero in reservas.pasajeros)
                 {
-                    var existente = existentes[i];
+                    var existente = existentes[posicionPasajero];
 
                     if (existente != null)
                     {
@@ -440,15 +269,16 @@ namespace MoldeMVC_Core.Controllers
                     }
                     else
                     {
-                        var nuevo = pasajeros[i];
-                        nuevo._id = ObjectId.GenerateNewId().ToString();
-                        nuevo.idSql = siguientePasajero;
-                        nuevo.fechaRegistro = DateTime.Now;
+                        pasajero._id = ObjectId.GenerateNewId().ToString();
+                        pasajero.idSql = siguientePasajero;
+                        pasajero.fechaRegistro = DateTime.Now;
                         siguientePasajero++;
 
-                        await _context.Pasajeros.InsertOneAsync(nuevo);
-                        pasajeroIds.Add(nuevo._id);
+                        await _context.Pasajeros.InsertOneAsync(pasajero);
+                        pasajeroIds.Add(pasajero._id);
                     }
+
+                    posicionPasajero++;
                 }
 
                 var ultimaReserva = await _context.Reservas
@@ -456,20 +286,20 @@ namespace MoldeMVC_Core.Controllers
                     .SortByDescending(r => r.idSql)
                     .FirstOrDefaultAsync();
 
-                var reservas = new Reserva
+                var nueva = new Reserva
                 {
                     _id = ObjectId.GenerateNewId().ToString(),
                     idSql = ultimaReserva == null ? 1 : ultimaReserva.idSql + 1,
                     usuarioId = usuarioId,
                     fechaCreacion = DateTime.Now,
-                    fechaExpiracion = DateTime.Now.AddMinutes(60),
+                    fechaExpiracion = DateTime.Now.AddMinutes(Reserva.MinutosReservaPendiente),
                     estado = "PENDIENTE",
                     motivoCancelacion = null
                 };
 
-                reservas.codigoReserva = "RV" + reservas.idSql.ToString("D8");
+                nueva.codigoReserva = "RV" + nueva.idSql.ToString("D8");
 
-                await _context.Reservas.InsertOneAsync(reservas);
+                await _context.Reservas.InsertOneAsync(nueva);
 
                 var ultimaAsignacion = await _context.Asignaciones
                     .Find(Builders<Asignacion>.Filter.Empty)
@@ -477,52 +307,89 @@ namespace MoldeMVC_Core.Controllers
                     .FirstOrDefaultAsync();
 
                 var siguienteAsignacion = ultimaAsignacion == null ? 1 : ultimaAsignacion.idSql + 1;
+                var nuevasAsignaciones = new List<Asignacion>();
+                var posicionAsiento = 0;
 
-                for (var t = 1; t <= lista.Count; t++)
+                foreach (var numeroAsiento in reservas.asientosElegidos)
                 {
-                    for (var p = 1; p <= cantidad; p++)
-                    {
-                        var asignaciones = new Asignacion
-                        {
-                            _id = ObjectId.GenerateNewId().ToString(),
-                            idSql = siguienteAsignacion,
-                            reservaId = reservas._id,
-                            pasajeroId = pasajeroIds[p - 1],
-                            vueloId = lista[t - 1]._id,
-                            numeroAsiento = asientos[t + "-" + p],
-                            importeTramo = lista[t - 1].ruta.tarifaReferencial,
-                            estado = "PENDIENTE",
-                            fechaAsignacion = DateTime.Now,
-                            checkIn = null
-                        };
+                    var vuelo = lista[posicionAsiento / reservas.Cantidad];
 
-                        siguienteAsignacion++;
-                        await _context.Asignaciones.InsertOneAsync(asignaciones);
+                    var asignaciones = new Asignacion
+                    {
+                        _id = ObjectId.GenerateNewId().ToString(),
+                        idSql = siguienteAsignacion,
+                        reservaId = nueva._id,
+                        pasajeroId = pasajeroIds[posicionAsiento % reservas.Cantidad],
+                        vueloId = vuelo._id,
+                        numeroAsiento = numeroAsiento,
+                        importeTramo = vuelo.ruta.tarifaReferencial,
+                        estado = "PENDIENTE",
+                        fechaAsignacion = DateTime.Now,
+                        checkIn = null
+                    };
+
+                    await _context.Asignaciones.InsertOneAsync(asignaciones);
+                    nuevasAsignaciones.Add(asignaciones);
+                    siguienteAsignacion++;
+                    posicionAsiento++;
+                }
+
+                var tomados = new List<string>();
+
+                foreach (var asignacion in nuevasAsignaciones)
+                {
+                    var vueloId = asignacion.vueloId;
+                    var numero = asignacion.numeroAsiento;
+
+                    var mismoAsiento = await _context.ObtenerAsignacionesQueOcupanAsync(
+                        Builders<Asignacion>.Filter.And(
+                            Builders<Asignacion>.Filter.Eq(a => a.vueloId, vueloId),
+                            Builders<Asignacion>.Filter.Eq(a => a.numeroAsiento, numero)));
+
+                    if (!asignacion.GanaElAsiento(mismoAsiento))
+                    {
+                        var vuelo = lista.First(v => v._id == vueloId);
+                        tomados.Add(Asignacion.CodigoAsiento(codigos, vueloId, numero) + " del vuelo " + vuelo.CodigoTexto);
                     }
                 }
 
-                HttpContext.Session.Clear();
+                if (tomados.Count > 0)
+                {
+                    foreach (var asignacion in nuevasAsignaciones)
+                    {
+                        var asignacionId = asignacion._id;
+                        await _context.Asignaciones.DeleteOneAsync(a => a._id == asignacionId);
+                    }
+
+                    var nuevaId = nueva._id;
+                    await _context.Reservas.DeleteOneAsync(r => r._id == nuevaId);
+
+                    ModelState.Clear();
+                    ModelState.AddModelError("", "El asiento " + string.Join(", ", tomados) + " acaba de ser tomado por otra reserva. Elige otro asiento.");
+                    await PrepararSeleccionAsync(reservas, lista);
+                    return View("SeleccionAsiento", reservas);
+                }
 
                 if (accion == "pagar")
                 {
-                    return RedirectToAction("Pagar", "Compra", new { id = reservas._id });
+                    return RedirectToAction("Pagar", "Compra", new { id = nueva._id });
                 }
 
-                return RedirectToAction("Confirmacion", "Compra", new { id = reservas._id });
+                return RedirectToAction("Confirmacion", "Compra", new { id = nueva._id });
             }
             catch (MongoWriteException ex)
             {
                 _logger.LogError(ex, "Error de base de datos al registrar la reserva.");
                 ModelState.AddModelError("", "No se pudo registrar la reserva. Verifique los datos ingresados.");
-                await PrepararConfirmacionAsync(lista, asientos, cantidad);
-                return View(pasajeros);
+                await PrepararConfirmacionAsync(reservas, lista);
+                return View(reservas);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error inesperado al registrar la reserva.");
                 ModelState.AddModelError("", "Ocurrió un error inesperado al registrar la reserva.");
-                await PrepararConfirmacionAsync(lista, asientos, cantidad);
-                return View(pasajeros);
+                await PrepararConfirmacionAsync(reservas, lista);
+                return View(reservas);
             }
         }
 
@@ -596,7 +463,7 @@ namespace MoldeMVC_Core.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancelar(string id, string? motivo)
+        public async Task<IActionResult> Cancelar(string id, [Bind("motivoCancelacion")] Reserva form)
         {
             if (string.IsNullOrEmpty(id) || !ObjectId.TryParse(id, out _))
             {
@@ -617,16 +484,14 @@ namespace MoldeMVC_Core.Controllers
                 return Forbid();
             }
 
-            var texto = (motivo ?? "").Trim();
+            ModelState.Remove("usuarioId");
+            ModelState.Remove("estado");
 
-            if (reservas.estado != "PENDIENTE" && reservas.estado != "CONFIRMADA")
-            {
-                ModelState.AddModelError("", "La reserva " + reservas.codigoReserva + " no se puede cancelar porque está " + reservas.estado.ToLower() + ".");
-            }
+            reservas.motivoCancelacion = (form.motivoCancelacion ?? "").Trim();
 
-            if (texto.Length < 10 || texto.Length > 300)
+            if (ModelState.IsValid && !reservas.MotivoCancelacionValido())
             {
-                ModelState.AddModelError("motivo", "El motivo debe tener entre 10 y 300 caracteres.");
+                ModelState.AddModelError("motivoCancelacion", "El motivo debe tener entre 10 y 300 caracteres.");
             }
 
             var asignaciones = await _context.Asignaciones
@@ -635,28 +500,20 @@ namespace MoldeMVC_Core.Controllers
 
             var vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
 
-            if (asignaciones.Any(a => vuelos.ContainsKey(a.vueloId) && vuelos[a.vueloId].Salida <= DateTime.Now))
+            foreach (var error in reservas.ErroresCancelacion(asignaciones, vuelos, DateTime.Now))
             {
-                ModelState.AddModelError("", "No se puede cancelar una reserva cuyo vuelo ya salió.");
-            }
-
-            if (asignaciones.Any(a => a.checkIn != null && a.checkIn.estado == "COMPLETADO"))
-            {
-                ModelState.AddModelError("", "No se puede cancelar una reserva con check-in realizado.");
+                ModelState.AddModelError("", error);
             }
 
             if (!ModelState.IsValid)
             {
                 await CargarGestionAsync(reservas);
-                ViewBag.Motivo = texto;
                 return View("Gestionar", reservas);
             }
 
             try
             {
-                reservas.estado = "CANCELADA";
-                reservas.motivoCancelacion = texto;
-                reservas.fechaExpiracion = null;
+                reservas.CambiarEstado("CANCELADA");
 
                 await _context.Reservas.ReplaceOneAsync(r => r._id == id, reservas);
 
@@ -751,180 +608,129 @@ namespace MoldeMVC_Core.Controllers
             }
         }
 
-        private int NumeroSesion(string clave)
+        private async Task ValidarPasajerosAsync(Reserva reservas)
         {
-            var valor = HttpContext.Session.GetString(clave);
+            var tipos = await _context.Catalogos
+                .Find(c => c.tipo == "TipoDocumentoIdentidad")
+                .ToListAsync();
 
-            if (string.IsNullOrEmpty(valor))
+            if (reservas.pasajeros.Count != reservas.Cantidad)
             {
-                return 0;
+                ModelState.AddModelError("", "Complete los datos de todos los pasajeros.");
             }
 
-            return int.Parse(valor);
-        }
-
-        private void GuardarVuelosSesion(List<string> ids)
-        {
-            HttpContext.Session.SetString("CompraTramos", ids.Count.ToString());
-
-            for (var t = 1; t <= ids.Count; t++)
+            foreach (var pasajero in reservas.pasajeros)
             {
-                HttpContext.Session.SetString("CompraVuelo" + t, ids[t - 1]);
-            }
-        }
-
-        private List<string> VuelosSesion()
-        {
-            var ids = new List<string>();
-            var tramos = NumeroSesion("CompraTramos");
-
-            for (var t = 1; t <= tramos; t++)
-            {
-                var id = HttpContext.Session.GetString("CompraVuelo" + t);
-
-                if (string.IsNullOrEmpty(id))
+                if (pasajero.tipoDocumento == null)
                 {
-                    return new List<string>();
+                    pasajero.tipoDocumento = new TipoDocumento { codigo = "", descripcion = "" };
                 }
 
-                ids.Add(id);
+                pasajero.numeroDocumento = (pasajero.numeroDocumento ?? "").Trim().ToUpper();
+                pasajero.nombres = (pasajero.nombres ?? "").Trim();
+                pasajero.apellidos = (pasajero.apellidos ?? "").Trim();
             }
 
-            return ids;
-        }
+            var posicion = 0;
 
-        private int CantidadSesion()
-        {
-            return NumeroSesion("CompraCantidad");
-        }
-
-        private void GuardarAsientosSesion(int[] asientos, int tramos, int cantidad)
-        {
-            for (var t = 1; t <= tramos; t++)
+            foreach (var pasajero in reservas.pasajeros)
             {
-                for (var p = 1; p <= cantidad; p++)
+                var prefijo = "pasajeros[" + posicion + "].";
+                var codigo = pasajero.tipoDocumento.codigo;
+                var numero = pasajero.numeroDocumento;
+                var tipo = tipos.FirstOrDefault(x => x.codigo == codigo);
+
+                if (tipo == null)
                 {
-                    HttpContext.Session.SetString("CompraAsiento" + t + "-" + p, asientos[(t - 1) * cantidad + (p - 1)].ToString());
+                    ModelState.AddModelError(prefijo + "tipoDocumento.codigo", "Seleccione el tipo de documento.");
                 }
-            }
-        }
-
-        private Dictionary<string, int> AsientosSesion()
-        {
-            var asientos = new Dictionary<string, int>();
-            var tramos = NumeroSesion("CompraTramos");
-            var cantidad = CantidadSesion();
-
-            for (var t = 1; t <= tramos; t++)
-            {
-                for (var p = 1; p <= cantidad; p++)
+                else
                 {
-                    var numero = NumeroSesion("CompraAsiento" + t + "-" + p);
-
-                    if (numero > 0)
-                    {
-                        asientos[t + "-" + p] = numero;
-                    }
+                    pasajero.tipoDocumento.descripcion = tipo.descripcion;
                 }
-            }
 
-            return asientos;
-        }
-
-        private void GuardarPasajerosSesion(List<Pasajero> pasajeros)
-        {
-            HttpContext.Session.SetString("CompraPasajeros", pasajeros.Count.ToString());
-
-            for (var p = 1; p <= pasajeros.Count; p++)
-            {
-                var pasajero = pasajeros[p - 1];
-                var clave = "CompraPasajero" + p;
-
-                HttpContext.Session.SetString(clave + "Tipo", pasajero.tipoDocumento.codigo);
-                HttpContext.Session.SetString(clave + "TipoTexto", pasajero.tipoDocumento.descripcion);
-                HttpContext.Session.SetString(clave + "Documento", pasajero.numeroDocumento);
-                HttpContext.Session.SetString(clave + "Nombres", pasajero.nombres);
-                HttpContext.Session.SetString(clave + "Apellidos", pasajero.apellidos);
-                HttpContext.Session.SetString(clave + "Nacimiento", pasajero.fechaNacimiento == null ? "" : pasajero.fechaNacimiento.Value.ToString("yyyy-MM-dd"));
-                HttpContext.Session.SetString(clave + "Correo", pasajero.correo ?? "");
-                HttpContext.Session.SetString(clave + "Telefono", pasajero.telefono ?? "");
-            }
-        }
-
-        private List<Pasajero> PasajerosSesion()
-        {
-            var pasajeros = new List<Pasajero>();
-            var total = NumeroSesion("CompraPasajeros");
-
-            for (var p = 1; p <= total; p++)
-            {
-                var clave = "CompraPasajero" + p;
-                var nacimiento = HttpContext.Session.GetString(clave + "Nacimiento");
-                var correo = HttpContext.Session.GetString(clave + "Correo");
-                var telefono = HttpContext.Session.GetString(clave + "Telefono");
-
-                pasajeros.Add(new Pasajero
+                if (codigo == "CEDULA" && numero != "" && !pasajero.CedulaValida(numero))
                 {
-                    tipoDocumento = new TipoDocumento
-                    {
-                        codigo = HttpContext.Session.GetString(clave + "Tipo") ?? "",
-                        descripcion = HttpContext.Session.GetString(clave + "TipoTexto") ?? ""
-                    },
-                    numeroDocumento = HttpContext.Session.GetString(clave + "Documento") ?? "",
-                    nombres = HttpContext.Session.GetString(clave + "Nombres") ?? "",
-                    apellidos = HttpContext.Session.GetString(clave + "Apellidos") ?? "",
-                    fechaNacimiento = string.IsNullOrEmpty(nacimiento) ? null : DateTime.Parse(nacimiento),
-                    correo = string.IsNullOrEmpty(correo) ? null : correo,
-                    telefono = string.IsNullOrEmpty(telefono) ? null : telefono
-                });
-            }
+                    ModelState.AddModelError(prefijo + "numeroDocumento", "Cédula inválida " + numero);
+                }
 
-            return pasajeros;
+                if (numero != "" && reservas.DocumentoRepetido(pasajero))
+                {
+                    ModelState.AddModelError(prefijo + "numeroDocumento", "Este documento ya está registrado para otro pasajero de esta reserva.");
+                }
+
+                if (!pasajero.FechaNacimientoValida())
+                {
+                    ModelState.AddModelError(prefijo + "fechaNacimiento", "La fecha debe ser posterior a 01/01/1900 y no puede ser futura.");
+                }
+
+                posicion++;
+            }
         }
 
-        private Dictionary<string, string> TextoAsientos(List<Vuelo> lista, Dictionary<string, int> asientos, Dictionary<string, string> codigos, int cantidad)
+        private void CompletarPasajeros(Reserva reservas)
+        {
+            var lista = new List<Pasajero>();
+            var posicion = 0;
+
+            foreach (var numero in reservas.asientosElegidos.Take(reservas.Cantidad))
+            {
+                if (posicion < reservas.pasajeros.Count)
+                {
+                    lista.Add(reservas.pasajeros[posicion]);
+                }
+                else
+                {
+                    lista.Add(new Pasajero { tipoDocumento = new TipoDocumento { codigo = "CEDULA", descripcion = "Cédula de identidad" } });
+                }
+
+                posicion++;
+            }
+
+            reservas.pasajeros = lista;
+        }
+
+        private Dictionary<string, string> TextoAsientos(Reserva reservas, List<Vuelo> lista, Dictionary<string, string> codigos)
         {
             var textos = new Dictionary<string, string>();
 
-            for (var t = 1; t <= lista.Count; t++)
+            if (reservas.Cantidad < 1)
             {
-                for (var p = 1; p <= cantidad; p++)
-                {
-                    var clave = t + "-" + p;
+                return textos;
+            }
 
-                    if (asientos.ContainsKey(clave))
-                    {
-                        textos[clave] = Asignacion.CodigoAsiento(codigos, lista[t - 1]._id, asientos[clave]);
-                    }
+            var posicion = 0;
+
+            foreach (var numero in reservas.asientosElegidos)
+            {
+                var tramo = posicion / reservas.Cantidad + 1;
+                var pasajero = posicion % reservas.Cantidad + 1;
+
+                if (tramo <= lista.Count)
+                {
+                    textos[tramo + "-" + pasajero] = Asignacion.CodigoAsiento(codigos, lista[tramo - 1]._id, numero);
                 }
+
+                posicion++;
             }
 
             return textos;
         }
 
-        private async Task PrepararSeleccionAsync(List<Vuelo> lista, int cantidad)
+        private async Task PrepararSeleccionAsync(Reserva reservas, List<Vuelo> lista)
         {
             await LiberarReservasVencidasAsync();
 
             await CalcularAsientosAsync(lista);
 
             var codigos = await CodigosPorVueloAsync(lista);
-            var nombres = new List<string>();
-            var pasajeros = PasajerosSesion();
 
-            for (var p = 1; p <= cantidad; p++)
-            {
-                var pasajero = pasajeros.Count >= p ? pasajeros[p - 1] : null;
-                nombres.Add(pasajero != null && !string.IsNullOrEmpty(pasajero.nombres) ? pasajero.NombreCompleto : "Pasajero " + p);
-            }
-
-            ViewBag.Cantidad = cantidad;
-            ViewBag.Opcion = HttpContext.Session.GetString("CompraOpcion");
-            ViewBag.Seleccion = TextoAsientos(lista, AsientosSesion(), codigos, cantidad);
-            ViewBag.Nombres = nombres;
+            ViewBag.Vuelos = lista;
+            ViewBag.Seleccion = TextoAsientos(reservas, lista, codigos);
+            ViewBag.Nombres = reservas.NombresPasajeros();
         }
 
-        private async Task PrepararPasajerosAsync(List<Vuelo> lista, Dictionary<string, int> asientos, int cantidad)
+        private async Task PrepararPasajerosAsync(Reserva reservas, List<Vuelo> lista)
         {
             var tipos = await _context.Catalogos
                 .Find(c => c.tipo == "TipoDocumentoIdentidad")
@@ -933,27 +739,17 @@ namespace MoldeMVC_Core.Controllers
             var codigos = await CodigosPorVueloAsync(lista);
 
             ViewBag.Vuelos = lista;
-            ViewBag.Cantidad = cantidad;
-            ViewBag.Opcion = HttpContext.Session.GetString("CompraOpcion");
-            ViewBag.Asientos = TextoAsientos(lista, asientos, codigos, cantidad);
+            ViewBag.Asientos = TextoAsientos(reservas, lista, codigos);
             ViewBag.Tipos = new SelectList(tipos, "codigo", "descripcion");
         }
 
-        private async Task PrepararConfirmacionAsync(List<Vuelo> lista, Dictionary<string, int> asientos, int cantidad)
+        private async Task PrepararConfirmacionAsync(Reserva reservas, List<Vuelo> lista)
         {
             var codigos = await CodigosPorVueloAsync(lista);
 
             ViewBag.Vuelos = lista;
-            ViewBag.Cantidad = cantidad;
-            ViewBag.Asientos = TextoAsientos(lista, asientos, codigos, cantidad);
-            decimal total = 0;
-
-            foreach (var vuelo in lista)
-            {
-                total += vuelo.ruta.tarifaReferencial;
-            }
-
-            ViewBag.Total = total * cantidad;
+            ViewBag.Asientos = TextoAsientos(reservas, lista, codigos);
+            ViewBag.Total = Reserva.Total(lista, reservas.Cantidad);
         }
 
         private async Task CargarGestionAsync(Reserva reservas)
@@ -979,7 +775,10 @@ namespace MoldeMVC_Core.Controllers
             ViewBag.Compra = await _context.Compras
                 .Find(c => c.reservaId == reservaId)
                 .FirstOrDefaultAsync();
-            ViewBag.EsDueno = reservas.usuarioId == _userManager.GetUserId(User);
+
+            var esDueno = reservas.usuarioId == _userManager.GetUserId(User);
+            ViewBag.EsDueno = esDueno;
+            ViewBag.Cancelable = esDueno && reservas.ErroresCancelacion(asignaciones, vuelos, DateTime.Now).Count == 0;
         }
 
         private async Task LiberarReservasVencidasAsync()
@@ -991,7 +790,7 @@ namespace MoldeMVC_Core.Controllers
             foreach (var reserva in pendientes.Where(r => r.Vencida))
             {
                 var reservaId = reserva._id;
-                reserva.estado = "EXPIRADA";
+                reserva.CambiarEstado("EXPIRADA");
                 await _context.Reservas.ReplaceOneAsync(r => r._id == reservaId, reserva);
 
                 var asignaciones = await _context.Asignaciones
@@ -1025,6 +824,19 @@ namespace MoldeMVC_Core.Controllers
 
                 vuelo.CalcularAsientos(aeronave, asignaciones);
             }
+        }
+
+        private async Task<List<Vuelo>> VuelosDeLaReservaAsync(Reserva reservas)
+        {
+            var ids = await IdsDeOpcionAsync(reservas.opcionId ?? "");
+            var lista = await VuelosPorIdsAsync(ids);
+
+            if (ids.Count == 0 || lista.Count != ids.Count)
+            {
+                return new List<Vuelo>();
+            }
+
+            return lista;
         }
 
         private async Task<List<string>> IdsDeOpcionAsync(string id)

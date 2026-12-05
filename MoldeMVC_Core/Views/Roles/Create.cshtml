@@ -1,5 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Crear Rol";
+    var rolesExistentes = ViewBag.RolesExistentes as List<string> ?? new List<string>();
 }
 
 @section Styles {
@@ -15,6 +16,10 @@
             <div class="mb-3">
                 <label class="form-label fw-semibold">Nombre del Rol</label>
                 <input type="text" name="roleName" class="form-control" required placeholder="Ej: Supervisor" />
+                @if (rolesExistentes.Any())
+                {
+                    <div class="form-text">Roles existentes: @(string.Join(", ", rolesExistentes))</div>
+                }
             </div>
             <label class="form-label fw-semibold">Permisos del Rol</label>
             <partial name="_TablaPermisos" />

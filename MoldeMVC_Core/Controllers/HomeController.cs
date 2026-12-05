@@ -36,21 +36,37 @@ namespace MoldeMVC_Core.Controllers
             return View();
         }
 
-        public IActionResult Privacy()
+        public async Task<IActionResult> Privacy()
         {
+            ViewBag.Emisor = await _context.DatosEmisor
+                .Find(Builders<DatosEmisor>.Filter.Empty)
+                .FirstOrDefaultAsync();
             return View();
         }
 
         //******************** Acciones públicas para NavBar sin autenticación ********************
         // Retorna la vista informativa del sistema
-        public IActionResult About()
+        public async Task<IActionResult> About()
         {
+            var aeronaves = await _context.Aeronaves
+                .Find(Builders<Aeronave>.Filter.Empty)
+                .ToListAsync();
+
+            var rutas = await _context.Rutas
+                .Find(r => r.activa)
+                .ToListAsync();
+
+            ViewBag.TotalAeronaves = aeronaves.Count;
+            ViewBag.TotalRutas = rutas.Count;
             return View();
         }
 
         // Retorna la vista de información de contacto
-        public IActionResult Contact()
+        public async Task<IActionResult> Contact()
         {
+            ViewBag.Emisor = await _context.DatosEmisor
+                .Find(Builders<DatosEmisor>.Filter.Empty)
+                .FirstOrDefaultAsync();
             return View();
         }
         //****************************************************************************************
@@ -88,9 +104,9 @@ namespace MoldeMVC_Core.Controllers
         //************************************************************************
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
+        public async Task<IActionResult> Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return await Task.FromResult(View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier }));
         }
     }
 }

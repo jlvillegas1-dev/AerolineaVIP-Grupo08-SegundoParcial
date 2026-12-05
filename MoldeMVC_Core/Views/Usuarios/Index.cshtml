@@ -11,13 +11,22 @@
 }
 
 <div class="container admin-vip mt-4">
-    <h2 class="mb-4 fw-bold">Gestión de Usuarios y Roles</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h2 class="fw-bold mb-0">Gestión de Usuarios y Roles</h2>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> Nuevo usuario</a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success" role="status">@TempData["Mensaje"]</div>
+    }
 
     <table class="table align-middle">
         <thead class="table-dark" style="background-color: #212529; color: white;">
             <tr>
                 <th scope="col" style="padding: 12px 16px;">Usuario</th>
                 <th scope="col" style="padding: 12px 16px;">Email</th>
+                <th scope="col" style="padding: 12px 16px;">Cédula</th>
                 <th scope="col" style="padding: 12px 16px;">Roles Asignados</th>
                 <th scope="col" style="padding: 12px 16px;">Acciones</th>
             </tr>
@@ -29,6 +38,7 @@
                 <tr style="border-bottom: 1px solid #dee2e6;">
                     <td style="padding: 12px 16px;">@user.UserName</td>
                     <td style="padding: 12px 16px;">@user.Email</td>
+                    <td style="padding: 12px 16px;">@user.PhoneNumber</td>
                     <td style="padding: 12px 16px;">
                         @if (roles.Any())
                         {
@@ -43,13 +53,12 @@
                         }
                     </td>
                     <td style="padding: 12px 16px;">
+                        <a asp-action="Details" asp-route-id="@user.Id" class="btn btn-outline-secondary btn-sm">Detalles</a>
                         @if (editables.Contains(user.Id))
                         {
+                            <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-outline-primary btn-sm">Editar</a>
                             <a asp-action="EditarRoles" asp-route-usuarioId="@user.Id" class="btn btn-warning btn-sm" style="background-color: #f59e0b; border-color: #f59e0b; color: #000; font-weight: 500; border-radius: 4px; padding: 4px 14px;">Editar Roles y Permisos</a>
-                        }
-                        else
-                        {
-                            <span class="text-secondary" style="font-size: 0.95rem;">Sin acceso</span>
+                            <a asp-action="Delete" asp-route-id="@user.Id" class="btn btn-outline-danger btn-sm">Eliminar</a>
                         }
                     </td>
                 </tr>

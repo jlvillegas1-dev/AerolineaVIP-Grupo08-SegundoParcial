@@ -1,0 +1,22 @@
+﻿@model MoldeMVC_Core.Models.Vuelo
+
+<form id="formGenerar" asp-controller="Admin" asp-action="GenerarVuelos" method="post"
+      data-minimo="@DateTime.Today.AddDays(Vuelo.DiasAnticipacionGeneracion).ToString("yyyy-MM-dd")"
+      data-minimo-texto="@DateTime.Today.AddDays(Vuelo.DiasAnticipacionGeneracion).ToString("dd/MM/yyyy")"
+      data-maximo="@Vuelo.MaximoDiasGeneracion">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label asp-for="fechaDesde" class="form-label">Generar desde <span class="obligatorio">*</span></label>
+            <input asp-for="fechaDesde" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="fechaHasta" class="form-label">Generar hasta <span class="obligatorio">*</span></label>
+            <input asp-for="fechaHasta" class="form-control" required />
+        </div>
+        <div class="col-md-4 d-grid">
+            <button type="submit" class="btn btn-outline-azul"><i class="bi bi-calendar-plus"></i> Generar vuelos</button>
+        </div>
+    </div>
+    <div id="errorGenerar" class="text-danger small mt-2" role="alert"></div>
+    <div class="form-text">Se crean los vuelos de las frecuencias activas que todavía no existen, con @Vuelo.DiasAnticipacionGeneracion días de anticipación y en rangos de hasta @Vuelo.MaximoDiasGeneracion días.</div>
+</form>
