@@ -267,6 +267,8 @@ namespace MoldeMVC_Core.Controllers
             ViewBag.Codigos = await CodigosPorVueloAsync(listaVuelos);
             ViewBag.Pasajeros = await DiccionarioPasajerosAsync(asignaciones.Select(a => a.pasajeroId).Distinct().ToList());
             ViewBag.Elegibilidad = elegibilidad;
+            ViewBag.Completados = asignaciones.Count(a => a.CheckInCompletado);
+            ViewBag.HayElegibles = elegibilidad.ContainsValue("elegible");
 
             return asignaciones
                 .OrderBy(a => vuelos.ContainsKey(a.vueloId) ? vuelos[a.vueloId].Salida : DateTime.MaxValue)

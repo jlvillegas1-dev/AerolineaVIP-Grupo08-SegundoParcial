@@ -44,6 +44,33 @@ namespace MoldeMVC_Core.Models
             return numeroAsiento.ToString();
         }
 
+        public static Dictionary<string, int> NumerarTramos(List<Asignacion> asignaciones)
+        {
+            var tramos = new Dictionary<string, int>();
+
+            foreach (var asignacion in asignaciones)
+            {
+                if (!tramos.ContainsKey(asignacion.vueloId))
+                {
+                    tramos[asignacion.vueloId] = tramos.Count + 1;
+                }
+            }
+
+            return tramos;
+        }
+
+        public static decimal Total(List<Asignacion> asignaciones)
+        {
+            decimal total = 0;
+
+            foreach (var asignacion in asignaciones)
+            {
+                total += asignacion.importeTramo;
+            }
+
+            return total;
+        }
+
         // ---------- REGLAS DE NEGOCIO ----------
         public const int HorasAperturaCheckIn = 48;
 

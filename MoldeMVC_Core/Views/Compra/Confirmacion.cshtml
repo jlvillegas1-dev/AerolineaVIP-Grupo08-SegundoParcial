@@ -7,26 +7,10 @@
     var codigos = ViewBag.Codigos as Dictionary<string, string> ?? new Dictionary<string, string>();
     var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
     var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
-    var pago = compra == null || compra.pagos.Count == 0 ? null : compra.pagos[compra.pagos.Count - 1];
-    var comprobante = compra == null ? null : compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
-    var tramoPorVuelo = new Dictionary<string, int>();
-    decimal total = 0;
-    foreach (var asignacionVuelo in asignaciones)
-    {
-        if (!tramoPorVuelo.ContainsKey(asignacionVuelo.vueloId))
-        {
-            tramoPorVuelo[asignacionVuelo.vueloId] = tramoPorVuelo.Count + 1;
-        }
-
-        if (asignacionVuelo.estado == "PENDIENTE" || asignacionVuelo.estado == "CONFIRMADA")
-        {
-            total += asignacionVuelo.importeTramo;
-        }
-    }
-    if (compra != null && compra.estado == "PAGADA")
-    {
-        total = compra.importe;
-    }
+    var pago = ViewBag.UltimoPago as MoldeMVC_Core.Models.PagoCompra;
+    var comprobante = ViewBag.Comprobante as MoldeMVC_Core.Models.ComprobanteCompra;
+    var tramoPorVuelo = ViewBag.TramoPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var total = ViewBag.TotalReserva is decimal ? (decimal)ViewBag.TotalReserva : 0;
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
     var claseMensaje = "alert-info";
     var mensaje = "Reserva " + Model.codigoReserva + " registrada. Estado: Pendiente de pago. La compra continúa pendiente de pago.";

@@ -7,7 +7,7 @@
     var nombres = ViewBag.Nombres as List<string> ?? new List<string>();
     var cantidad = Model.Cantidad;
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
-    var faltantes = vuelos.Where(v => (v.AsientosDisponibles ?? 0) < cantidad).ToList();
+    var faltantes = ViewBag.Faltantes as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
     var tramo = 0;
 }
 

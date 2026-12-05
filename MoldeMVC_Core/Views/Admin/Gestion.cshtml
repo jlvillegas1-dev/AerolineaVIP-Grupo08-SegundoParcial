@@ -11,10 +11,11 @@
     var editables = ViewBag.Editables as List<string> ?? new List<string>();
     var pasajeros = ViewBag.Pasajeros as List<MoldeMVC_Core.Models.Pasajero> ?? new List<MoldeMVC_Core.Models.Pasajero>();
     var reservas = ViewBag.Reservas as List<MoldeMVC_Core.Models.Reserva> ?? new List<MoldeMVC_Core.Models.Reserva>();
-    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
-    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
     var compras = ViewBag.Compras as Dictionary<string, MoldeMVC_Core.Models.Compra> ?? new Dictionary<string, MoldeMVC_Core.Models.Compra>();
-    var nombresUsuarios = Model.ToDictionary(u => u.Id, u => u.UserName ?? u.Id);
+    var nombresUsuarios = ViewBag.NombresUsuarios as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var historiales = ViewBag.Historial as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var reservasPorPasajero = ViewBag.ReservasPorPasajero as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var documentosPorReserva = ViewBag.Documentos as Dictionary<string, string> ?? new Dictionary<string, string>();
     var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
 }
 
@@ -96,9 +97,7 @@
                             @foreach (var usuario in Model)
                             {
                                 var roles = rolesPorUsuario.ContainsKey(usuario.Id) ? rolesPorUsuario[usuario.Id] : new List<string>();
-                                var reservasUsuario = reservas.Where(r => r.usuarioId == usuario.Id).ToList();
-                                var pagadas = reservasUsuario.Count(r => compras.ContainsKey(r._id) && compras[r._id].estado == "PAGADA");
-                                var historial = reservasUsuario.Any() ? "Reservas " + string.Join(", ", reservasUsuario.Select(r => r.codigoReserva)) + " · " + pagadas + " compras pagadas" : "Sin operaciones comerciales";
+                                var historial = historiales.ContainsKey(usuario.Id) ? historiales[usuario.Id] : "Sin operaciones comerciales";
                                 var bloqueado = usuario.LockoutEnd != null && usuario.LockoutEnd > DateTimeOffset.Now;
                                 <tr data-texto="@usuario.UserName @usuario.Email" data-filtro="@(string.Join(" ", roles))">
                                     <td class="fw-semibold">@usuario.UserName</td>
@@ -178,7 +177,7 @@
                         <tbody>
                             @foreach (var pasajero in pasajeros)
                             {
-                                var cantidadReservas = asignaciones.Where(a => a.pasajeroId == pasajero._id).Select(a => a.reservaId).Distinct().Count();
+                                var cantidadReservas = reservasPorPasajero.ContainsKey(pasajero._id) ? reservasPorPasajero[pasajero._id] : 0;
                                 <tr data-texto="@pasajero.numeroDocumento @pasajero.NombreCompleto" data-filtro="@pasajero.tipoDocumento.codigo">
                                     <td><span class="small text-muted d-block">@pasajero.tipoDocumento.descripcion</span>@pasajero.numeroDocumento</td>
                                     <td>@pasajero.nombres</td>
@@ -248,9 +247,9 @@
                             @foreach (var reserva in reservas)
                             {
                                 var usuario = nombresUsuarios.ContainsKey(reserva.usuarioId) ? nombresUsuarios[reserva.usuarioId] : reserva.usuarioId;
-                                var vuelosReserva = asignaciones.Where(a => a.reservaId == reserva._id).Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).OrderBy(v => v.Salida).ToList();
+                                var vuelosReserva = reserva.VuelosReserva;
                                 var compra = compras.ContainsKey(reserva._id) ? compras[reserva._id] : null;
-                                var documentos = string.Join(" ", pasajeros.Where(p => asignaciones.Any(a => a.reservaId == reserva._id && a.pasajeroId == p._id)).Select(p => p.numeroDocumento));
+                                var documentos = documentosPorReserva.ContainsKey(reserva._id) ? documentosPorReserva[reserva._id] : "";
                                 <tr data-texto="@reserva.codigoReserva @usuario @documentos" data-filtro="@reserva.estado">
                                     <td class="fw-semibold">@reserva.codigoReserva</td>
                                     <td>@usuario</td>

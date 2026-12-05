@@ -77,6 +77,9 @@ namespace MoldeMVC_Core.Models
         public string ClaseDisponibilidad => AsientosDisponibles == null ? "text-bg-secondary" : AsientosDisponibles == 0 ? "text-bg-danger" : "text-bg-success";
 
         [ValidateNever]
+        public double PorcentajeOcupacion => (Capacidad ?? 0) == 0 ? 0 : AsientosOcupados * 100.0 / (Capacidad ?? 0);
+
+        [ValidateNever]
         public int AsientosReservados => Asientos.Count(a => a.Reservado);
 
         [ValidateNever]
@@ -260,6 +263,11 @@ namespace MoldeMVC_Core.Models
         public bool ComercializableEn(DateTime ahora)
         {
             return aeronave != null && (estado == "PROGRAMADO" || estado == "CONFIRMADO") && Salida > ahora;
+        }
+
+        public static bool HayCupoPara(List<Vuelo> vuelos, int pasajeros)
+        {
+            return !vuelos.Any(v => !(v.Comercializable && v.AsientosDisponibles >= pasajeros));
         }
     }
 

@@ -412,19 +412,34 @@ namespace MoldeMVC_Core.Controllers
                 .Find(c => reservaIds.Contains(c.reservaId))
                 .ToListAsync();
 
-            ViewBag.Asignaciones = asignaciones;
-            ViewBag.Vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
+            var vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
+
+            foreach (var reserva in reservas)
+            {
+                reserva.CalcularDetalle(asignaciones, vuelos);
+            }
+
             var comprasPorReserva = new Dictionary<string, Compra>();
+            var comprobantesPorReserva = new Dictionary<string, string>();
 
             foreach (var compra in compras)
             {
                 if (!comprasPorReserva.ContainsKey(compra.reservaId))
                 {
                     comprasPorReserva[compra.reservaId] = compra;
+
+                    var comprobante = compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
+
+                    if (comprobante != null)
+                    {
+                        comprobantesPorReserva[compra.reservaId] = comprobante.numero;
+                    }
                 }
             }
 
             ViewBag.Compras = comprasPorReserva;
+            ViewBag.Comprobantes = comprobantesPorReserva;
+            ViewBag.Pendientes = reservas.Where(r => r.estado == "PENDIENTE" && r.fechaExpiracion != null).ToList();
             return View(reservas);
         }
 
@@ -728,6 +743,7 @@ namespace MoldeMVC_Core.Controllers
             ViewBag.Vuelos = lista;
             ViewBag.Seleccion = TextoAsientos(reservas, lista, codigos);
             ViewBag.Nombres = reservas.NombresPasajeros();
+            ViewBag.Faltantes = reservas.VuelosSinCupo(lista);
         }
 
         private async Task PrepararPasajerosAsync(Reserva reservas, List<Vuelo> lista)
@@ -765,16 +781,26 @@ namespace MoldeMVC_Core.Controllers
                 .ToListAsync();
             var vuelos = listaVuelos.ToDictionary(v => v._id);
 
-            ViewBag.Asignaciones = asignaciones
+            var ordenadas = asignaciones
                 .OrderBy(a => vuelos.ContainsKey(a.vueloId) ? vuelos[a.vueloId].Salida : DateTime.MaxValue)
                 .ThenBy(a => a.numeroAsiento)
                 .ToList();
+
+            var codigos = await CodigosPorVueloAsync(listaVuelos);
+
+            ViewBag.Asignaciones = ordenadas;
             ViewBag.Vuelos = vuelos;
-            ViewBag.Codigos = await CodigosPorVueloAsync(listaVuelos);
+            ViewBag.Codigos = codigos;
             ViewBag.Pasajeros = await DiccionarioPasajerosAsync(asignaciones.Select(a => a.pasajeroId).Distinct().ToList());
             ViewBag.Compra = await _context.Compras
                 .Find(c => c.reservaId == reservaId)
                 .FirstOrDefaultAsync();
+            ViewBag.TramoPorVuelo = Asignacion.NumerarTramos(ordenadas);
+            ViewBag.AsientosLiberados = string.Join(", ", ordenadas
+                .Where(a => a.estado == "PENDIENTE" || a.estado == "CONFIRMADA")
+                .Select(a => Asignacion.CodigoAsiento(codigos, a.vueloId, a.numeroAsiento))
+                .Distinct());
+            ViewBag.ConCheckIn = asignaciones.Any(a => a.CheckInCompletado);
 
             var esDueno = reservas.usuarioId == _userManager.GetUserId(User);
             ViewBag.EsDueno = esDueno;

@@ -2,7 +2,6 @@
 
 @{
     ViewData["Title"] = "Resultados de vuelos";
-    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
     var fecha = (DateTime)ViewBag.Fecha;
     var pasajeros = (int)ViewBag.Pasajeros;
     var origen = ViewBag.Origen as string ?? "";
@@ -65,25 +64,17 @@
         @foreach (var opcion in Model)
         {
             i++;
-            var vuelosOpcion = opcion.tramos.OrderBy(t => t.orden).Select(t => vuelos[t.vueloId]).ToList();
+            var vuelosOpcion = opcion.VuelosOpcion;
             var primero = vuelosOpcion[0];
             var ultimo = vuelosOpcion[vuelosOpcion.Count - 1];
-            var idaVuelta = Vuelo.EsIdaYVuelta(vuelosOpcion);
-            var libres = primero.AsientosDisponibles ?? 0;
-            foreach (var vueloOpcion in vuelosOpcion)
-            {
-                if ((vueloOpcion.AsientosDisponibles ?? 0) < libres)
-                {
-                    libres = vueloOpcion.AsientosDisponibles ?? 0;
-                }
-            }
-            var hora = TimeSpan.Parse(primero.frecuencia.horaSalida).Hours;
-            var turno = hora < 12 ? "manana" : hora < 18 ? "tarde" : "noche";
-            var cancelado = vuelosOpcion.Any(v => v.estado == "CANCELADO");
-            var sinAeronave = vuelosOpcion.Any(v => v.aeronave == null);
-            var vendible = !vuelosOpcion.Any(v => !v.Comercializable);
-            var seleccionable = vendible && libres >= pasajeros;
-            var escalas = idaVuelta ? "Ida y vuelta · " + vuelosOpcion.Count + " tramos" : vuelosOpcion.Count == 1 ? "Solo ida · Directo" : "Solo ida · " + (vuelosOpcion.Count - 1) + " escala en " + vuelosOpcion[0].ruta.destino.localidad;
+            var idaVuelta = opcion.IdaYVuelta;
+            var libres = opcion.AsientosLibres;
+            var turno = opcion.Turno;
+            var cancelado = opcion.Cancelado;
+            var sinAeronave = opcion.SinAeronave;
+            var vendible = opcion.Vendible;
+            var seleccionable = opcion.Seleccionable;
+            var escalas = opcion.EscalasTexto;
             var detalle = "detalle" + i;
 
             <div class="vuelo-card @(seleccionable ? "" : "vuelo-agotado")" data-turno="@turno" data-viaje="@(idaVuelta ? "idavuelta" : "ida")">

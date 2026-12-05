@@ -41,6 +41,12 @@ namespace MoldeMVC_Core.Models
         [ValidateNever]
         public int Cantidad => cantidadPasajeros ?? 0;
 
+        [BsonIgnore, ValidateNever]
+        public List<Vuelo> VuelosReserva { get; set; } = new();
+
+        [BsonIgnore, ValidateNever]
+        public int PasajerosReserva { get; set; }
+
         // ---------- REGLAS DE NEGOCIO ----------
         public const int MinutosReservaPendiente = 60;
 
@@ -183,6 +189,29 @@ namespace MoldeMVC_Core.Models
                     ? pasajeros[numero - 1].NombreCompleto
                     : "Pasajero " + numero)
                 .ToList();
+        }
+
+        public List<Vuelo> VuelosSinCupo(List<Vuelo> vuelos)
+        {
+            return vuelos.Where(v => (v.AsientosDisponibles ?? 0) < Cantidad).ToList();
+        }
+
+        public void CalcularDetalle(List<Asignacion> asignaciones, Dictionary<string, Vuelo> vuelos)
+        {
+            var asignacionesReserva = asignaciones.Where(a => a.reservaId == _id).ToList();
+
+            VuelosReserva = asignacionesReserva
+                .Select(a => a.vueloId)
+                .Distinct()
+                .Where(v => vuelos.ContainsKey(v))
+                .Select(v => vuelos[v])
+                .OrderBy(v => v.Salida)
+                .ToList();
+
+            PasajerosReserva = asignacionesReserva
+                .Select(a => a.pasajeroId)
+                .Distinct()
+                .Count();
         }
 
         public bool DocumentoRepetido(Pasajero pasajero)

@@ -2,8 +2,8 @@
 
 @{
     ViewData["Title"] = "Mis reservas";
-    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
-    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
+    var comprobantes = ViewBag.Comprobantes as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var pendientes = ViewBag.Pendientes as List<MoldeMVC_Core.Models.Reserva> ?? new List<MoldeMVC_Core.Models.Reserva>();
     var compras = ViewBag.Compras as Dictionary<string, MoldeMVC_Core.Models.Compra> ?? new Dictionary<string, MoldeMVC_Core.Models.Compra>();
     var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
     var clasesReserva = new Dictionary<string, string> { { "PENDIENTE", "estado-pendiente" }, { "CONFIRMADA", "estado-exito" }, { "CANCELADA", "estado-error" }, { "EXPIRADA", "estado-neutro" } };
@@ -53,7 +53,7 @@
         <div id="errorFechas" class="text-danger small mt-2" role="alert"></div>
     </div>
 
-    @foreach (var pendiente in Model.Where(r => r.estado == "PENDIENTE" && r.fechaExpiracion != null))
+    @foreach (var pendiente in pendientes)
     {
         <div class="alert alert-warning" role="status">
             <i class="bi bi-clock-history"></i> La reserva @pendiente.codigoReserva expira el @pendiente.fechaExpiracion?.ToString("dd/MM/yyyy HH:mm") si no se registra el pago.
@@ -77,16 +77,15 @@
                 <tbody>
                     @foreach (var reserva in Model)
                     {
-                        var asignacionesReserva = asignaciones.Where(a => a.reservaId == reserva._id).ToList();
-                        var vuelosReserva = asignacionesReserva.Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).OrderBy(v => v.Salida).ToList();
+                        var vuelosReserva = reserva.VuelosReserva;
                         var compra = compras.ContainsKey(reserva._id) ? compras[reserva._id] : null;
-                        var comprobante = compra == null ? null : compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
+                        var numeroComprobante = comprobantes.ContainsKey(reserva._id) ? comprobantes[reserva._id] : "";
 
                         <tr data-fecha="@(vuelosReserva.Any() ? vuelosReserva[0].fechaOperacion.ToString("yyyy-MM-dd") : "")" data-estado="@reserva.estado" data-codigo="@reserva.codigoReserva">
                             <td class="fw-semibold">@reserva.codigoReserva</td>
                             <td>@(vuelosReserva.Any() ? vuelosReserva[0].FechaTexto : "—")</td>
                             <td class="text-nowrap">@Vuelo.TextoRuta(vuelosReserva)</td>
-                            <td>@(asignacionesReserva.Select(a => a.pasajeroId).Distinct().Count())</td>
+                            <td>@reserva.PasajerosReserva</td>
                             <td><span class="etiqueta-estado @(clasesReserva.ContainsKey(reserva.estado) ? clasesReserva[reserva.estado] : "estado-neutro")">@(textosReserva.ContainsKey(reserva.estado) ? textosReserva[reserva.estado] : reserva.estado)</span></td>
                             <td>
                                 @if (compra == null)
@@ -104,9 +103,9 @@
                                 {
                                     <a asp-controller="Compra" asp-action="Pagar" asp-route-id="@reserva._id" class="btn btn-sm btn-dorado">Pagar</a>
                                 }
-                                @if (comprobante != null)
+                                @if (numeroComprobante != "")
                                 {
-                                    <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@comprobante.numero" class="btn btn-sm btn-outline-secondary">Comprobante</a>
+                                    <a asp-controller="Comprobante" asp-action="Index" asp-route-numero="@numeroComprobante" class="btn btn-sm btn-outline-secondary">Comprobante</a>
                                 }
                             </td>
                         </tr>

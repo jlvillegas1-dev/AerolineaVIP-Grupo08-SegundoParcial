@@ -160,12 +160,15 @@ namespace MoldeMVC_Core.Controllers
                 Builders<Asignacion>.Filter.In(a => a.vueloId, vuelos.Select(v => v._id)));
             Vuelo.CalcularOcupacion(vuelos, asignaciones);
 
-            ViewBag.Vuelos = vuelosDia;
-
             opciones = opciones
                 .OrderBy(o => vuelosDia[o.tramos[0].vueloId].frecuencia.horaSalida)
                 .ThenBy(o => o.tramos.Count)
                 .ToList();
+
+            foreach (var opcion in opciones)
+            {
+                opcion.CalcularOpcion(vuelosDia, pasajeros);
+            }
 
             return View(opciones);
         }
@@ -190,8 +193,11 @@ namespace MoldeMVC_Core.Controllers
 
             await CalcularAsientosAsync(lista);
 
+            var cantidad = pasajeros < 1 || pasajeros > 7 ? 1 : pasajeros;
+
             ViewBag.Opcion = id;
-            ViewBag.Pasajeros = pasajeros < 1 || pasajeros > 7 ? 1 : pasajeros;
+            ViewBag.Pasajeros = cantidad;
+            ViewBag.Suficientes = Vuelo.HayCupoPara(lista, cantidad);
             ViewBag.Destino = Vuelo.DestinoPrincipal(lista).codigoIATA;
             ViewBag.Hora = DateTime.Now.ToString("HH:mm");
             return View(lista);
