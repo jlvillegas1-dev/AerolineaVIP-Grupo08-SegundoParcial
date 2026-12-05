@@ -19,6 +19,12 @@ namespace MoldeMVC_Core.Models
         [BsonIgnore]
         public string? aeronaveId { get; set; }
 
+        [BsonIgnore]
+        public DateTime? fechaDesde { get; set; }
+
+        [BsonIgnore]
+        public DateTime? fechaHasta { get; set; }
+
         // ---------- LOGICA DE NEGOCIO (calculos) ----------
         private static readonly string[] Dias = { "", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
 
@@ -86,7 +92,7 @@ namespace MoldeMVC_Core.Models
         public DateTime Llegada => fechaOperacion.Date.Add(TimeSpan.Parse(frecuencia.horaLlegada));
 
         [ValidateNever]
-        public bool Comercializable => aeronave != null && (estado == "PROGRAMADO" || estado == "CONFIRMADO") && Salida > DateTime.Now;
+        public bool Comercializable => ComercializableEn(DateTime.Now);
 
         private static string Hora(string hora)
         {
@@ -179,6 +185,82 @@ namespace MoldeMVC_Core.Models
 
             return texto;
         }
+
+        // ---------- REGLAS DE NEGOCIO ----------
+        public const int CapacidadMaxima = 7;
+
+        public const int MinutosEntreVuelos = 60;
+
+        public bool PuedeRegistrarOcupacion(int asientosSolicitados)
+        {
+            if (aeronave == null || asientosSolicitados < 1)
+            {
+                return false;
+            }
+
+            var capacidad = Math.Min(aeronave.capacidadAsientos, CapacidadMaxima);
+
+            return AsientosOcupados + asientosSolicitados <= capacidad;
+        }
+
+        public bool FechaCoincideConFrecuencia()
+        {
+            return DiaSemana(fechaOperacion) == frecuencia.diaSemana;
+        }
+
+        public static bool HorariosEnConflicto(string horaSalida, string horaLlegada, string otraSalida, string otraLlegada)
+        {
+            var margen = TimeSpan.FromMinutes(MinutosEntreVuelos);
+            var salida = TimeSpan.Parse(horaSalida);
+            var llegada = TimeSpan.Parse(horaLlegada);
+            var salidaOtro = TimeSpan.Parse(otraSalida);
+            var llegadaOtro = TimeSpan.Parse(otraLlegada);
+
+            return salida < llegadaOtro + margen && salidaOtro < llegada + margen;
+        }
+
+        public const int DiasAnticipacionGeneracion = 7;
+
+        public const int MaximoDiasGeneracion = 92;
+
+        public string ErrorRangoGeneracion(DateTime hoy)
+        {
+            if (fechaDesde == null || fechaHasta == null)
+            {
+                return "Ingrese las fechas desde y hasta para generar vuelos.";
+            }
+
+            if (fechaDesde.Value.Date < hoy.Date.AddDays(DiasAnticipacionGeneracion))
+            {
+                return "Para generar vuelos la fecha desde debe ser desde el " + hoy.Date.AddDays(DiasAnticipacionGeneracion).ToString("dd/MM/yyyy") + " (" + DiasAnticipacionGeneracion + " días de anticipación).";
+            }
+
+            if (fechaHasta.Value.Date < fechaDesde.Value.Date || (fechaHasta.Value.Date - fechaDesde.Value.Date).TotalDays > MaximoDiasGeneracion)
+            {
+                return "El rango para generar vuelos no puede superar " + MaximoDiasGeneracion + " días y la fecha hasta no puede ser anterior a la fecha desde.";
+            }
+
+            return "";
+        }
+
+        public static List<DateTime> DiasDelRango(DateTime desde, DateTime hasta)
+        {
+            var cantidad = (hasta.Date - desde.Date).Days + 1;
+
+            if (cantidad < 1)
+            {
+                return new List<DateTime>();
+            }
+
+            return Enumerable.Range(0, cantidad)
+                .Select(dia => desde.Date.AddDays(dia))
+                .ToList();
+        }
+
+        public bool ComercializableEn(DateTime ahora)
+        {
+            return aeronave != null && (estado == "PROGRAMADO" || estado == "CONFIRMADO") && Salida > ahora;
+        }
     }
 
     // ---------- METADATA: validaciones y nombres para mostrar ----------
@@ -216,6 +298,14 @@ namespace MoldeMVC_Core.Models
 
         [Display(Name = "Aeronave")]
         public string? aeronaveId { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Generar desde")]
+        public DateTime? fechaDesde { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Generar hasta")]
+        public DateTime? fechaHasta { get; set; }
     }
 
     [ModelMetadataType(typeof(AeropuertoResumenMetadata))]

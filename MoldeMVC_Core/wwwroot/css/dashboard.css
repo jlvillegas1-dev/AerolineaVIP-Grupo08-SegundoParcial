@@ -134,3 +134,31 @@
             background-color: #0b1f3a;
             color: #fff;
         }
+
+.dashboard-vip .indicador-vip {
+    background: #fff;
+    border-radius: 1rem;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .10);
+    border-left: .35rem solid #b8925a;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+    .dashboard-vip .indicador-vip .indicador-titulo {
+        color: #1c3d6e;
+        font-weight: 600;
+        font-size: .9rem;
+    }
+
+    .dashboard-vip .indicador-vip strong {
+        color: #0b1f3a;
+        font-size: 1.5rem;
+        line-height: 1.2;
+    }
+
+    .dashboard-vip .indicador-vip .indicador-detalle {
+        color: #6c757d;
+        font-size: .85rem;
+    }

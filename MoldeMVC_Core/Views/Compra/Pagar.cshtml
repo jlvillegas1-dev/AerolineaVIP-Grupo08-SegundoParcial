@@ -1,7 +1,8 @@
-﻿@model MoldeMVC_Core.Models.Reserva
+﻿@model MoldeMVC_Core.Models.Compra
 
 @{
     ViewData["Title"] = "Pago de la compra";
+    var reserva = (MoldeMVC_Core.Models.Reserva)ViewBag.Reserva;
     var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
     var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
     var codigos = ViewBag.Codigos as Dictionary<string, string> ?? new Dictionary<string, string>();
@@ -9,7 +10,6 @@
     var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
     var metodos = ViewBag.Metodos as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
     var marcas = ViewBag.Marcas as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
-    var clave = ViewBag.Clave as string ?? "";
     var activas = asignaciones.Where(a => a.estado == "PENDIENTE").ToList();
     var vuelosReserva = activas.Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).ToList();
     decimal total = 0;
@@ -43,24 +43,24 @@
         <div class="col-lg-7">
             <div class="tarjeta-vip">
                 <h2 class="tarjeta-titulo"><i class="bi bi-credit-card"></i> Método de pago</h2>
-                @if (Model.estado != "PENDIENTE")
+                @if (reserva.estado != "PENDIENTE")
                 {
-                    <div class="alert alert-warning mb-0" role="alert">La reserva @Model.codigoReserva está @Model.estado.ToLower() y ya no admite pagos.</div>
+                    <div class="alert alert-warning mb-0" role="alert">La reserva @reserva.codigoReserva está @((reserva.estado ?? "").ToLower()) y ya no admite pagos.</div>
                 }
                 else
                 {
-                    <form id="formPago" asp-controller="Compra" asp-action="Pagar" asp-route-id="@Model._id" method="post" novalidate onsubmit="return abrirConfirmacion()">
-                        <input type="hidden" name="claveIdempotencia" value="@clave" />
+                    <form id="formPago" asp-controller="Compra" asp-action="Pagar" asp-route-id="@Model.reservaId" method="post">
+                        <input type="hidden" asp-for="claveIdempotencia" />
                         <fieldset class="mb-3">
                             <legend class="form-label">Tipo de tarjeta <span class="obligatorio">*</span></legend>
-                            @for (var m = 0; m < metodos.Count; m++)
+                            @foreach (var metodo in metodos)
                             {
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="metodoPago" id="metodo@(m)" value="@metodos[m].codigo" checked="@(m == 0)" />
-                                    <label class="form-check-label" for="metodo@(m)">@(metodos[m].codigo == "TARJETA_DEBITO" ? "Tarjeta de débito" : "Tarjeta de crédito")</label>
+                                    <input asp-for="metodoPago" class="form-check-input" type="radio" id="metodo@(metodo.codigo)" value="@metodo.codigo" />
+                                    <label class="form-check-label" for="metodo@(metodo.codigo)">@(metodo.codigo == "TARJETA_DEBITO" ? "Tarjeta de débito" : "Tarjeta de crédito")</label>
                                 </div>
                             }
-                            <div class="text-danger small">@Html.ValidationMessage("metodoPago")</div>
+                            <div><span asp-validation-for="metodoPago" class="text-danger small"></span></div>
                         </fieldset>
 
                         <fieldset class="mb-3">
@@ -69,44 +69,44 @@
                                 @foreach (var marca in marcas)
                                 {
                                     <div>
-                                        <input type="radio" name="marcaTarjeta" id="marca@(marca.codigo)" value="@marca.codigo" data-nombre="@marca.descripcion" data-longitud="@marca.longitudNumero" data-codigo="@marca.longitudCodigoSeguridad" onchange="cambiarMarca()" />
+                                        <input asp-for="marcaTarjeta" type="radio" id="marca@(marca.codigo)" value="@marca.codigo" data-nombre="@marca.descripcion" data-longitud="@marca.longitudNumero" data-codigo="@marca.longitudCodigoSeguridad" />
                                         <label for="marca@(marca.codigo)"><i class="bi bi-credit-card-2-front"></i>@marca.descripcion</label>
                                     </div>
                                 }
                             </div>
-                            <div id="errorMarca" class="text-danger small mt-1" role="alert">@Html.ValidationMessage("marcaTarjeta")</div>
+                            <div class="text-danger small mt-1" role="alert"><span id="errorMarca"></span><span asp-validation-for="marcaTarjeta"></span></div>
                         </fieldset>
 
                         <div class="mb-3">
-                            <label for="numeroTarjeta" class="form-label">Número de tarjeta <span class="obligatorio">*</span></label>
-                            <input id="numeroTarjeta" name="numeroTarjeta" class="form-control" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" aria-describedby="ayudaNumero errorNumero" />
+                            <label asp-for="numeroTarjeta" class="form-label">Número de tarjeta <span class="obligatorio">*</span></label>
+                            <input asp-for="numeroTarjeta" class="form-control" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" aria-describedby="ayudaNumero errorNumero" />
                             <div id="ayudaNumero" class="form-text">Solo números · elige primero la marca.</div>
-                            <div id="errorNumero" class="text-danger small" role="alert">@Html.ValidationMessage("numeroTarjeta")</div>
+                            <div class="text-danger small" role="alert"><span id="errorNumero"></span><span asp-validation-for="numeroTarjeta"></span></div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="titular" class="form-label">Nombre del titular <span class="obligatorio">*</span></label>
-                            <input id="titular" name="nombreTitular" class="form-control" maxlength="100" autocomplete="off" placeholder="Como aparece en la tarjeta" aria-describedby="errorTitular" />
-                            <div id="errorTitular" class="text-danger small" role="alert">@Html.ValidationMessage("nombreTitular")</div>
+                            <label asp-for="nombreTitular" class="form-label">Nombre del titular <span class="obligatorio">*</span></label>
+                            <input asp-for="nombreTitular" class="form-control" maxlength="100" autocomplete="off" placeholder="Como aparece en la tarjeta" />
+                            <span asp-validation-for="nombreTitular" class="text-danger small"></span>
                         </div>
 
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="vencimiento" class="form-label">Vencimiento <span class="obligatorio">*</span></label>
-                                <input id="vencimiento" name="vencimiento" class="form-control" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/AA" aria-describedby="errorVencimiento" />
-                                <div id="errorVencimiento" class="text-danger small" role="alert">@Html.ValidationMessage("vencimiento")</div>
+                                <label asp-for="vencimiento" class="form-label">Vencimiento <span class="obligatorio">*</span></label>
+                                <input asp-for="vencimiento" class="form-control" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/AA" />
+                                <div class="text-danger small" role="alert"><span id="errorVencimiento"></span><span asp-validation-for="vencimiento"></span></div>
                             </div>
                             <div class="col-md-6">
-                                <label for="codigoSeguridad" class="form-label">Código de seguridad <span class="obligatorio">*</span></label>
-                                <input id="codigoSeguridad" name="codigoSeguridad" type="password" class="form-control" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••" aria-describedby="ayudaCodigo errorCodigo" />
+                                <label asp-for="codigoSeguridad" class="form-label">Código de seguridad <span class="obligatorio">*</span></label>
+                                <input asp-for="codigoSeguridad" type="password" class="form-control" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••" aria-describedby="ayudaCodigo" />
                                 <div id="ayudaCodigo" class="form-text">3 dígitos (4 en American Express).</div>
-                                <div id="errorCodigo" class="text-danger small" role="alert">@Html.ValidationMessage("codigoSeguridad")</div>
+                                <div class="text-danger small" role="alert"><span id="errorCodigo"></span><span asp-validation-for="codigoSeguridad"></span></div>
                             </div>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2 mt-4">
                             <button type="submit" class="btn btn-dorado"><i class="bi bi-lock"></i> Pagar</button>
-                            <a asp-controller="Reservacion" asp-action="Gestionar" asp-route-id="@Model._id" class="btn btn-outline-secondary">Volver</a>
+                            <a asp-controller="Reservacion" asp-action="Gestionar" asp-route-id="@Model.reservaId" class="btn btn-outline-secondary">Volver</a>
                         </div>
                     </form>
                 }
@@ -148,7 +148,7 @@
                 <h2 class="tarjeta-titulo"><i class="bi bi-receipt"></i> Resumen de compra</h2>
                 <dl>
                     <dt>Reserva</dt>
-                    <dd>@Model.codigoReserva</dd>
+                    <dd>@reserva.codigoReserva</dd>
                     <dt>Ruta</dt>
                     <dd>@Vuelo.TextoRuta(vuelosReserva)</dd>
                     <dt>Fecha</dt>
@@ -201,104 +201,12 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal" id="btnCancelarPago">Cancelar</button>
-                <button type="button" class="btn btn-dorado rounded-pill px-4" id="btnPagarModal" onclick="pagar()">Pagar</button>
+                <button type="button" class="btn btn-dorado rounded-pill px-4" id="btnPagarModal">Pagar</button>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        function marcaElegida() {
-            return document.querySelector('input[name="marcaTarjeta"]:checked');
-        }
-
-        function soloDigitos(texto) {
-            return texto.replace(/[^0-9]/g, "");
-        }
-
-        function cambiarMarca() {
-            var marca = marcaElegida();
-            var longitud = Number(marca.getAttribute("data-longitud"));
-            var codigo = Number(marca.getAttribute("data-codigo"));
-            var nombre = marca.getAttribute("data-nombre");
-            document.getElementById("ayudaNumero").textContent = "Solo números · " + longitud + " dígitos para " + nombre + ".";
-            document.getElementById("ayudaCodigo").textContent = codigo + " dígitos para " + nombre + ".";
-            document.getElementById("codigoSeguridad").maxLength = codigo;
-            formatearNumero();
-        }
-
-        function formatearNumero() {
-            var campo = document.getElementById("numeroTarjeta");
-            var marca = marcaElegida();
-            var longitud = marca ? Number(marca.getAttribute("data-longitud")) : 16;
-            var digitos = soloDigitos(campo.value).substring(0, longitud);
-            campo.value = digitos.replace(/(.{4})/g, "$1 ").trim();
-        }
-
-        if (document.getElementById("formPago")) {
-            document.getElementById("numeroTarjeta").addEventListener("input", formatearNumero);
-            document.getElementById("codigoSeguridad").addEventListener("input", function () {
-                this.value = soloDigitos(this.value);
-            });
-            document.getElementById("vencimiento").addEventListener("input", function () {
-                var digitos = soloDigitos(this.value).substring(0, 4);
-                this.value = digitos.length > 2 ? digitos.substring(0, 2) + "/" + digitos.substring(2) : digitos;
-            });
-        }
-
-        function mostrarError(id, texto) {
-            document.getElementById(id).textContent = texto;
-            return texto === "";
-        }
-
-        function abrirConfirmacion() {
-            var marca = marcaElegida();
-            var numero = soloDigitos(document.getElementById("numeroTarjeta").value);
-            var titular = document.getElementById("titular").value.trim();
-            var vencimiento = document.getElementById("vencimiento").value;
-            var codigo = document.getElementById("codigoSeguridad").value;
-            var valido = true;
-
-            valido = mostrarError("errorMarca", marca ? "" : "Elige la marca de la tarjeta.") && valido;
-
-            var longitud = marca ? Number(marca.getAttribute("data-longitud")) : 16;
-            var digitosCodigo = marca ? Number(marca.getAttribute("data-codigo")) : 3;
-            valido = mostrarError("errorNumero", !numero ? "El número de tarjeta es obligatorio." :
-                numero.length !== longitud ? "El número debe tener " + longitud + " dígitos" + (marca ? " para " + marca.getAttribute("data-nombre") : "") + "." : "") && valido;
-            valido = mostrarError("errorTitular", !titular ? "El nombre del titular es obligatorio." :
-                !/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]{2,100}$/.test(titular) ? "Usa solo letras y espacios (mínimo 2)." : "") && valido;
-
-            var errorVencimiento = "";
-            var partes = vencimiento.split("/");
-            if (!/^[0-9]{2}\/[0-9]{2}$/.test(vencimiento)) {
-                errorVencimiento = "Usa el formato MM/AA.";
-            } else if (Number(partes[0]) < 1 || Number(partes[0]) > 12) {
-                errorVencimiento = "El mes debe estar entre 01 y 12.";
-            } else {
-                var hoy = new Date();
-                var anio = 2000 + Number(partes[1]);
-                if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && Number(partes[0]) < hoy.getMonth() + 1)) {
-                    errorVencimiento = "La tarjeta está vencida.";
-                }
-            }
-            valido = mostrarError("errorVencimiento", errorVencimiento) && valido;
-            valido = mostrarError("errorCodigo", codigo.length !== digitosCodigo ? "El código debe tener " + digitosCodigo + " dígitos." : "") && valido;
-
-            if (valido) {
-                var metodo = document.querySelector('input[name="metodoPago"]:checked');
-                var textoMetodo = metodo ? document.querySelector('label[for="' + metodo.id + '"]').textContent : "";
-                document.getElementById("modalMetodo").textContent = textoMetodo + " · " + marca.getAttribute("data-nombre") + " **** " + numero.slice(-4);
-                bootstrap.Modal.getOrCreateInstance(document.getElementById("modalConfirmarPago")).show();
-            }
-            return false;
-        }
-
-        function pagar() {
-            document.getElementById("btnPagarModal").disabled = true;
-            document.getElementById("btnCancelarPago").disabled = true;
-            document.getElementById("btnPagarModal").textContent = "Procesando pago…";
-            document.getElementById("formPago").submit();
-        }
-    </script>
+    <script src="~/js/pagar.js" asp-append-version="true"></script>
 }

@@ -1,5 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Contacto";
+    var emisor = ViewBag.Emisor as MoldeMVC_Core.Models.DatosEmisor;
 }
 
 @section Styles {
@@ -18,13 +19,21 @@
                 <div class="info-icono"><i class="bi bi-geo-alt"></i></div>
                 <h5>Counter de atención</h5>
                 <p class="text-muted mb-0">Nuestro personal de counter te asiste con reservas, pagos y check-in.</p>
+                @if (emisor != null && !string.IsNullOrEmpty(emisor.direccion))
+                {
+                    <p class="text-muted mb-0">@emisor.direccion</p>
+                }
             </div>
         </div>
         <div class="col-md-4">
             <div class="card info-tarjeta text-center">
                 <div class="info-icono"><i class="bi bi-envelope"></i></div>
                 <h5>Correo electrónico</h5>
-                <p class="text-muted mb-0">soporte@aerolineavip.com</p>
+                <p class="text-muted mb-0">@(emisor == null || string.IsNullOrEmpty(emisor.correo) ? "soporte@aerolineavip.com" : emisor.correo)</p>
+                @if (emisor != null && !string.IsNullOrEmpty(emisor.telefono))
+                {
+                    <p class="text-muted mb-0">Teléfono: @emisor.telefono</p>
+                }
             </div>
         </div>
         <div class="col-md-4">

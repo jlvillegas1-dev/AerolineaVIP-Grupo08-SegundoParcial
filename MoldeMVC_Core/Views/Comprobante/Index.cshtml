@@ -53,7 +53,7 @@
                 </select>
             </div>
             <div class="col-md-2 d-grid">
-                <button type="button" class="btn btn-dorado" onclick="filtrar()"><i class="bi bi-funnel"></i> Filtrar</button>
+                <button type="button" id="btnFiltrarComprobantes" class="btn btn-dorado"><i class="bi bi-funnel"></i> Filtrar</button>
             </div>
         </div>
         <div id="errorFechas" class="text-danger small mt-2" role="alert"></div>
@@ -108,7 +108,7 @@
         <div class="tarjeta-vip">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="tarjeta-titulo mb-0"><i class="bi bi-file-earmark-text"></i> Vista previa</h2>
-                <button type="button" class="btn btn-sm btn-dorado" onclick="imprimir()"><i class="bi bi-printer"></i> Imprimir</button>
+                <button type="button" id="btnImprimirComprobante" class="btn btn-sm btn-dorado" data-imprimir="@(imprimir ? "true" : "false")"><i class="bi bi-printer"></i> Imprimir</button>
             </div>
 
             <div class="comprobante-imprimible" id="vistaPrevia">
@@ -174,42 +174,49 @@
                 </div>
             </div>
         </div>
+
+        <div class="tarjeta-vip">
+            <h2 class="tarjeta-titulo"><i class="bi bi-ticket-perforated"></i> Comprobantes de check-in</h2>
+            @if (asignaciones.Any(a => a.CheckInCompletado))
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-vip" id="tablaPases">
+                        <thead>
+                            <tr>
+                                <th>Pase</th>
+                                <th>Pasajero</th>
+                                <th>Vuelo</th>
+                                <th>Asiento</th>
+                                <th>Registrado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var asignacion in asignaciones.Where(a => a.CheckInCompletado))
+                            {
+                                var pasajero = pasajeros.ContainsKey(asignacion.pasajeroId) ? pasajeros[asignacion.pasajeroId] : null;
+                                var vuelo = vuelos.ContainsKey(asignacion.vueloId) ? vuelos[asignacion.vueloId] : null;
+                                <tr>
+                                    <td>@asignacion.NumeroPaseAbordar</td>
+                                    <td>@(pasajero == null ? "—" : pasajero.NombreCompleto)</td>
+                                    <td>@(vuelo == null ? "—" : vuelo.CodigoTexto + " · " + vuelo.FechaTexto)</td>
+                                    <td>@Asignacion.CodigoAsiento(codigos, asignacion.vueloId, asignacion.numeroAsiento)</td>
+                                    <td>@(asignacion.checkIn == null ? "—" : asignacion.checkIn.fechaRegistro.ToString("dd/MM/yyyy HH:mm"))</td>
+                                    <td class="text-end"><a asp-controller="CheckIn" asp-action="PaseAbordar" asp-route-id="@asignacion._id" class="btn btn-sm btn-outline-azul">Ver pase de abordar</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">Los pasajeros de esta compra todavía no tienen check-in registrado.</p>
+            }
+        </div>
     }
 </div>
 
 @section Scripts {
-    <script>
-        function imprimir() {
-            document.body.classList.add("imprimir-comprobante");
-            window.print();
-            document.body.classList.remove("imprimir-comprobante");
-        }
-
-        function filtrar() {
-            var desde = document.getElementById("filtroDesde").value;
-            var hasta = document.getElementById("filtroHasta").value;
-            var tipo = document.getElementById("filtroTipo").value;
-            var error = document.getElementById("errorFechas");
-            if (desde && hasta && hasta < desde) {
-                error.textContent = "La fecha «Hasta» no puede ser anterior a «Desde».";
-                return;
-            }
-            error.textContent = "";
-
-            var visibles = 0;
-            document.querySelectorAll("#tablaComprobantes tbody tr[data-numero]").forEach(function (fila) {
-                var fecha = fila.getAttribute("data-fecha");
-                var mostrar = (!desde || fecha >= desde) && (!hasta || fecha <= hasta) && (!tipo || fila.getAttribute("data-tipo") === tipo);
-                fila.classList.toggle("d-none", !mostrar);
-                if (mostrar) {
-                    visibles++;
-                }
-            });
-            document.getElementById("filaVacia").classList.toggle("d-none", visibles > 0);
-        }
-
-        if (@(imprimir ? "true" : "false")) {
-            imprimir();
-        }
-    </script>
+    <script src="~/js/comprobantes.js" asp-append-version="true"></script>
 }

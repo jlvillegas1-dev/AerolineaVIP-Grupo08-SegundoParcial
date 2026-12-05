@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using MoldeMVC_Core.Data;
 using MoldeMVC_Core.Models;
@@ -19,66 +20,65 @@ namespace MoldeMVC_Core.Controllers
             _userManager = userManager;
         }
 
-        public async Task<IActionResult> Index(string? codigo, string? documento, string? mensaje)
+        public async Task<IActionResult> Index([Bind("codigoReserva,numeroDocumento")] Asignacion busqueda, string? mensaje)
         {
-            ViewBag.Codigo = codigo;
-            ViewBag.Documento = documento;
+            ViewBag.Asignaciones = new List<Asignacion>();
 
-            if (string.IsNullOrEmpty(codigo) && string.IsNullOrEmpty(documento))
+            if (string.IsNullOrEmpty(busqueda.codigoReserva) && string.IsNullOrEmpty(busqueda.numeroDocumento))
             {
-                return View(new List<Asignacion>());
+                ModelState.Clear();
+                return View(busqueda);
             }
 
-            var reserva = await BuscarReservaAsync(codigo, documento);
+            var reserva = await BuscarReservaAsync(busqueda);
 
             if (reserva == null)
             {
-                return View(new List<Asignacion>());
+                return View(busqueda);
             }
 
-            var asignaciones = await CargarCheckInAsync(reserva, documento);
+            ViewBag.Asignaciones = await CargarCheckInAsync(reserva, busqueda.numeroDocumento);
 
             if (mensaje == "registrado")
             {
-                ViewBag.Exito = "Check-in completado para los pasajeros seleccionados.";
+                ViewBag.Exito = "Check-in completado para los pasajeros seleccionados. Ya puedes ver el pase de abordar.";
             }
 
-            return View(asignaciones);
+            return View(busqueda);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Registrar(string? codigo, string? documento, string[] seleccionados)
+        public async Task<IActionResult> Registrar([Bind("codigoReserva,numeroDocumento,seleccionados")] Asignacion busqueda)
         {
-            ViewBag.Codigo = codigo;
-            ViewBag.Documento = documento;
+            ViewBag.Asignaciones = new List<Asignacion>();
 
-            var reserva = await BuscarReservaAsync(codigo, documento);
+            var reserva = await BuscarReservaAsync(busqueda);
 
             if (reserva == null)
             {
-                return View("Index", new List<Asignacion>());
+                return View("Index", busqueda);
             }
 
-            var asignaciones = await AsignacionesDeLaReservaAsync(reserva, documento);
+            var asignaciones = await AsignacionesDeLaReservaAsync(reserva, busqueda.numeroDocumento);
 
             var vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
-            var elegidas = asignaciones.Where(a => seleccionados.Contains(a._id)).ToList();
+            var elegidas = asignaciones.Where(a => busqueda.seleccionados.Contains(a._id)).ToList();
 
             if (!elegidas.Any())
             {
                 ModelState.AddModelError("", "Selecciona al menos un pasajero.");
             }
 
-            if (elegidas.Any(a => !vuelos.ContainsKey(a.vueloId) || Elegibilidad(a, vuelos[a.vueloId]) != "elegible"))
+            if (elegidas.Any(a => !vuelos.ContainsKey(a.vueloId) || a.Elegibilidad(vuelos[a.vueloId], DateTime.Now) != "elegible"))
             {
                 ModelState.AddModelError("", "Uno de los pasajeros seleccionados no es elegible para el check-in en este momento.");
             }
 
             if (!ModelState.IsValid)
             {
-                var lista = await CargarCheckInAsync(reserva, documento);
-                return View("Index", lista);
+                ViewBag.Asignaciones = await CargarCheckInAsync(reserva, busqueda.numeroDocumento);
+                return View("Index", busqueda);
             }
 
             var todas = await _context.Asignaciones
@@ -109,35 +109,83 @@ namespace MoldeMVC_Core.Controllers
                 await _context.Asignaciones.ReplaceOneAsync(a => a._id == asignacionId, asignacion);
             }
 
-            return RedirectToAction(nameof(Index), new { codigo = reserva.codigoReserva, documento, mensaje = "registrado" });
+            return RedirectToAction(nameof(Index), new { codigoReserva = reserva.codigoReserva, numeroDocumento = busqueda.numeroDocumento, mensaje = "registrado" });
         }
 
-        private async Task<Reserva?> BuscarReservaAsync(string? codigo, string? documento)
+        public async Task<IActionResult> PaseAbordar(string id)
         {
-            var codigoReserva = (codigo ?? "").Trim().ToUpper();
-            var numeroDocumento = (documento ?? "").Trim().ToUpper();
-
-            if (codigoReserva.Length != 10 || codigoReserva.Substring(0, 2) != "RV")
+            if (string.IsNullOrEmpty(id) || !ObjectId.TryParse(id, out _))
             {
-                ModelState.AddModelError("codigo", "El código debe tener el formato RV seguido de 8 dígitos.");
+                return NotFound();
             }
 
-            if (numeroDocumento.Length < 5 || numeroDocumento.Length > 20)
+            var asignacion = await _context.Asignaciones
+                .Find(a => a._id == id)
+                .FirstOrDefaultAsync();
+
+            if (asignacion == null || !asignacion.CheckInCompletado)
             {
-                ModelState.AddModelError("documento", "El documento debe tener entre 5 y 20 letras o números.");
+                return NotFound();
             }
 
+            var reservaId = asignacion.reservaId;
+            var pasajeroId = asignacion.pasajeroId;
+            var vueloId = asignacion.vueloId;
+
+            var reserva = await _context.Reservas
+                .Find(r => r._id == reservaId)
+                .FirstOrDefaultAsync();
+
+            var pasajero = await _context.Pasajeros
+                .Find(p => p._id == pasajeroId)
+                .FirstOrDefaultAsync();
+
+            var vuelo = await _context.Vuelos
+                .Find(v => v._id == vueloId)
+                .FirstOrDefaultAsync();
+
+            if (reserva == null || pasajero == null || vuelo == null)
+            {
+                return NotFound();
+            }
+
+            var usuario = await _userManager.GetUserAsync(User);
+            var cedulaPropia = usuario != null && usuario.PhoneNumber == pasajero.numeroDocumento;
+
+            if (reserva.usuarioId != _userManager.GetUserId(User) && !PuedeVerTodo() && !cedulaPropia)
+            {
+                return Forbid();
+            }
+
+            var codigos = await CodigosPorVueloAsync(new List<Vuelo> { vuelo });
+
+            asignacion.VueloAsignado = vuelo;
+            ViewBag.Reserva = reserva;
+            ViewBag.Pasajero = pasajero;
+            ViewBag.Asiento = Asignacion.CodigoAsiento(codigos, vueloId, asignacion.numeroAsiento);
+            ViewBag.Emisor = await _context.DatosEmisor
+                .Find(Builders<DatosEmisor>.Filter.Empty)
+                .FirstOrDefaultAsync();
+
+            return View(asignacion);
+        }
+
+        private async Task<Reserva?> BuscarReservaAsync(Asignacion busqueda)
+        {
             if (!ModelState.IsValid)
             {
                 return null;
             }
+
+            var codigoReserva = (busqueda.codigoReserva ?? "").Trim().ToUpper();
+            var numeroDocumento = (busqueda.numeroDocumento ?? "").Trim().ToUpper();
 
             var usuario = await _userManager.GetUserAsync(User);
             var cedulaPropia = usuario != null && usuario.PhoneNumber == numeroDocumento;
 
             if (User.IsInRole("Pasajero") && !cedulaPropia)
             {
-                ModelState.AddModelError("documento", "Solo puedes hacer el check-in con tu propia cédula.");
+                ModelState.AddModelError("numeroDocumento", "Solo puedes hacer el check-in con tu propia cédula.");
                 return null;
             }
 
@@ -211,7 +259,7 @@ namespace MoldeMVC_Core.Controllers
 
             foreach (var asignacion in asignaciones)
             {
-                elegibilidad[asignacion._id] = vuelos.ContainsKey(asignacion.vueloId) ? Elegibilidad(asignacion, vuelos[asignacion.vueloId]) : "no_valido";
+                elegibilidad[asignacion._id] = vuelos.ContainsKey(asignacion.vueloId) ? asignacion.Elegibilidad(vuelos[asignacion.vueloId], DateTime.Now) : "no_valido";
             }
 
             ViewBag.Reserva = reserva;
@@ -224,33 +272,6 @@ namespace MoldeMVC_Core.Controllers
                 .OrderBy(a => vuelos.ContainsKey(a.vueloId) ? vuelos[a.vueloId].Salida : DateTime.MaxValue)
                 .ThenBy(a => a.numeroAsiento)
                 .ToList();
-        }
-
-        private string Elegibilidad(Asignacion asignacion, Vuelo vuelo)
-        {
-            if (asignacion.checkIn != null && asignacion.checkIn.estado == "COMPLETADO")
-            {
-                return "completado";
-            }
-
-            if (asignacion.estado != "CONFIRMADA" || vuelo.estado == "CANCELADO")
-            {
-                return "no_valido";
-            }
-
-            var salida = vuelo.Salida;
-
-            if (DateTime.Now < salida.AddHours(-48))
-            {
-                return "no_habilitado";
-            }
-
-            if (DateTime.Now >= salida)
-            {
-                return "cerrado";
-            }
-
-            return "elegible";
         }
 
         private async Task<Dictionary<string, string>> CodigosPorVueloAsync(List<Vuelo> vuelos)

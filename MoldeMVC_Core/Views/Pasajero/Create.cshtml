@@ -19,7 +19,7 @@
     <div class="crud-tarjeta crud-formulario">
         <h4>Pasajero</h4>
         <hr />
-        <form asp-action="Create" onsubmit="return validarDocumento()">
+        <form asp-action="Create" id="formPasajero" data-documento-original="">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
                 <label asp-for="tipoDocumento.codigo" class="control-label">Tipo de documento</label>
@@ -68,17 +68,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        function validarDocumento() {
-            var tipo = document.getElementById("tipoDocumento_codigo").value;
-            var cedula = document.getElementById("numeroDocumento").value.trim();
-
-            if (tipo === "CEDULA" && cedula !== "" && !validarCedulaJS(cedula)) {
-                alert("Cédula inválida " + cedula);
-                return false;
-            }
-
-            return true;
-        }
-    </script>
+    <script src="~/js/pasajero.js" asp-append-version="true"></script>
 }

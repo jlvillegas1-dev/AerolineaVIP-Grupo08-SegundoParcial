@@ -1,4 +1,5 @@
-﻿@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
+﻿@model List<MoldeMVC_Core.Models.Vuelo>
+@inject MoldeMVC_Core.Services.ServicioPermisos ServicioPermisos
 @{
     ViewData["Title"] = User.IsInRole("Superusuario") ? "Panel del Superusuario" : "Panel del Administrador";
     bool verVuelos = await ServicioPermisos.TienePermisoAsync(User, "Vuelos", "Ver");
@@ -11,6 +12,9 @@
     bool verRutas = await ServicioPermisos.TienePermisoAsync(User, "Rutas", "Ver");
     bool verFrecuencias = await ServicioPermisos.TienePermisoAsync(User, "Frecuencias", "Ver");
     bool hayMantenimiento = verVuelos || verAeronaves || verReservas || verItinerarios || verTramos || verPasajeros || verAeropuertos || verRutas || verFrecuencias;
+    var ocupacion = ViewBag.Ocupacion is double ? (double)ViewBag.Ocupacion : 0;
+    var ingresosTotales = ViewBag.IngresosTotales is decimal ? (decimal)ViewBag.IngresosTotales : 0;
+    var ingresosMes = ViewBag.IngresosMes is decimal ? (decimal)ViewBag.IngresosMes : 0;
 }
 
 @section Styles {
@@ -21,6 +25,112 @@
     <div class="dashboard-encabezado">
         <h2 class="fw-bold mb-1">@ViewData["Title"]</h2>
         <p class="mb-0">Vista general de la operación administrativa de la aerolínea</p>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h3 class="dashboard-seccion mb-0">Indicadores operacionales</h3>
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted small">Datos al @ViewBag.Hora</span>
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-outline-azul"><i class="bi bi-arrow-clockwise"></i> Actualizar</a>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 my-3" id="indicadores">
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-airplane"></i> Vuelos de hoy</span>
+                <strong>@ViewBag.VuelosHoy</strong>
+                <span class="indicador-detalle">@ViewBag.VuelosSemana en los próximos 7 días · @ViewBag.VuelosSinAeronave sin aeronave</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-grid-3x3-gap"></i> Ocupación (7 días)</span>
+                <strong>@ocupacion.ToString("N1") %</strong>
+                <span class="indicador-detalle">@ViewBag.AsientosOcupados de @ViewBag.AsientosCapacidad asientos reservados u ocupados</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-journal-check"></i> Reservas</span>
+                <strong>@ViewBag.ReservasConfirmadas confirmadas</strong>
+                <span class="indicador-detalle">@ViewBag.ReservasPendientes pendientes de pago · @ViewBag.ReservasHoy creadas hoy</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-x-circle"></i> Canceladas y expiradas</span>
+                <strong>@ViewBag.ReservasCanceladas / @ViewBag.ReservasExpiradas</strong>
+                <span class="indicador-detalle">Reservas canceladas / expiradas sin pago</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-cash-coin"></i> Ingresos del mes</span>
+                <strong>@ingresosMes.ToString("N2") USD</strong>
+                <span class="indicador-detalle">@ingresosTotales.ToString("N2") USD en @ViewBag.ComprasPagadas compras pagadas (pagos simulados)</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-credit-card"></i> Pagos rechazados</span>
+                <strong>@ViewBag.PagosRechazados</strong>
+                <span class="indicador-detalle">Intentos de pago no aprobados</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-person-check"></i> Check-in (7 días)</span>
+                <strong>@ViewBag.CheckInCompletados completados</strong>
+                <span class="indicador-detalle">@ViewBag.CheckInPendientes asientos pagados todavía sin check-in</span>
+            </div>
+        </div>
+        <div class="col">
+            <div class="indicador-vip h-100">
+                <span class="indicador-titulo"><i class="bi bi-airplane-engines"></i> Flota y usuarios</span>
+                <strong>@ViewBag.AeronavesDisponibles de @ViewBag.AeronavesTotal aeronaves</strong>
+                <span class="indicador-detalle">disponibles · @ViewBag.Pasajeros pasajeros · @ViewBag.Usuarios usuarios</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card dashboard-tarjeta mb-4">
+        <h5 class="text-start mt-0">Próximos vuelos</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" id="tablaProximosVuelos">
+                <thead>
+                    <tr>
+                        <th>Vuelo</th>
+                        <th>Fecha</th>
+                        <th>Ruta</th>
+                        <th>Horario</th>
+                        <th>Aeronave</th>
+                        <th>Ocupación</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vuelo in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@vuelo.CodigoTexto</td>
+                            <td>@vuelo.FechaTexto</td>
+                            <td>@vuelo.RutaTexto</td>
+                            <td>@vuelo.HorarioTexto</td>
+                            <td>@(vuelo.aeronave == null ? "Sin asignar" : vuelo.aeronave.matricula)</td>
+                            <td><span class="badge @vuelo.ClaseDisponibilidad">@vuelo.AsientosOcupados de @(vuelo.Capacidad ?? 0)</span></td>
+                            <td>@vuelo.estado</td>
+                        </tr>
+                    }
+                    @if (Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">No hay vuelos programados en los próximos 7 días.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <h3 class="dashboard-seccion">Administración</h3>

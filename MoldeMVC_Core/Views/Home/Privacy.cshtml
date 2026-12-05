@@ -1,5 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Política de privacidad";
+    var emisor = ViewBag.Emisor as MoldeMVC_Core.Models.DatosEmisor;
 }
 
 @section Styles {
@@ -10,6 +11,7 @@
     <div class="info-encabezado">
         <h2 class="fw-bold">Política de privacidad</h2>
         <p class="lead">Cómo protegemos la información de nuestros usuarios y pasajeros.</p>
+        <p class="mb-0">Responsable de los datos: @(emisor == null ? "Aerolínea VIP" : emisor.nombreComercial)</p>
     </div>
 
     <div class="row g-4 mb-5">

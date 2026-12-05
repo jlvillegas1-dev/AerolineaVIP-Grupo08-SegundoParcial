@@ -64,11 +64,13 @@ namespace MoldeMVC_Core.Models
             }
 
             var suma = 0;
-            for (var i = 0; i < 9; i++)
-            {
-                var digito = cedula[i] - '0';
+            var posicionPar = true;
 
-                if (i % 2 == 0)
+            foreach (var caracter in cedula.Substring(0, 9))
+            {
+                var digito = caracter - '0';
+
+                if (posicionPar)
                 {
                     var multiplicado = digito * 2;
                     suma += (multiplicado > 9) ? multiplicado - 9 : multiplicado;
@@ -77,12 +79,24 @@ namespace MoldeMVC_Core.Models
                 {
                     suma += digito;
                 }
+
+                posicionPar = !posicionPar;
             }
 
             var ultimoDigito = cedula[9] - '0';
             var modulo = suma % 10;
 
             return (modulo == 0 && ultimoDigito == 0) || (10 - modulo == ultimoDigito);
+        }
+
+        public bool FechaNacimientoValida()
+        {
+            if (fechaNacimiento == null)
+            {
+                return true;
+            }
+
+            return fechaNacimiento.Value.Date <= DateTime.Today && fechaNacimiento.Value.Year >= 1900;
         }
 
         // Une las asignaciones del pasajero con los datos del vuelo (referencia vueloId)
@@ -153,5 +167,8 @@ namespace MoldeMVC_Core.Models
         [Required(ErrorMessage = "Seleccione el tipo de documento.")]
         [Display(Name = "Tipo de documento")]
         public string codigo { get; set; } = default!;
+
+        [ValidateNever]
+        public string descripcion { get; set; } = default!;
     }
 }

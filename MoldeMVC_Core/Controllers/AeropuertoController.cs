@@ -77,8 +77,13 @@ namespace MoldeMVC_Core.Controllers
 
         // GET: Aeropuerto/Create
         [AutorizarPermiso("Aeropuertos", "Crear")]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
+            ViewBag.CodigosRegistrados = await _context.Aeropuertos
+                .Find(Builders<Aeropuerto>.Filter.Empty)
+                .SortBy(a => a.codigoIATA)
+                .Project(a => a.codigoIATA)
+                .ToListAsync();
             return View();
         }
 

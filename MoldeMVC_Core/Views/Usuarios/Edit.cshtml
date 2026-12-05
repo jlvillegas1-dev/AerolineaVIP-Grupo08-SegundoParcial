@@ -1,0 +1,44 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Editar usuario";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4">
+    <h2 class="mb-4 fw-bold">Editar usuario</h2>
+
+    <div class="card shadow-sm" style="max-width: 720px; border-radius: 8px;">
+        <div class="card-body p-4 bg-white">
+            <form id="formUsuario" asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label asp-for="UserName" class="form-label">Usuario <span class="text-danger">*</span></label>
+                    <input asp-for="UserName" class="form-control" maxlength="256" required />
+                    <span asp-validation-for="UserName" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Correo electrónico <span class="text-danger">*</span></label>
+                    <input asp-for="Email" type="email" class="form-control" maxlength="256" required />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PhoneNumber" class="form-label">Cédula <span class="text-danger">*</span></label>
+                    <input asp-for="PhoneNumber" type="text" class="form-control" maxlength="10" pattern="[0-9]{10}" title="La cédula debe tener 10 dígitos." required />
+                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                </div>
+                <p class="text-muted small">Los roles y permisos se cambian en «Editar Roles y Permisos». La contraseña la cambia cada usuario desde «Mi cuenta».</p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Volver a la lista</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

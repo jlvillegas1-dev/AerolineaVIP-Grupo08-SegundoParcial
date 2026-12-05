@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Nuevo aeropuerto";
+    var codigosRegistrados = ViewBag.CodigosRegistrados as List<string> ?? new List<string>();
 }
 
 @section Styles {
@@ -19,6 +20,10 @@
     <div class="crud-tarjeta crud-formulario">
         <h4>Aeropuerto</h4>
         <hr />
+        @if (codigosRegistrados.Any())
+        {
+            <p class="text-muted small">Códigos IATA ya registrados: @(string.Join(", ", codigosRegistrados))</p>
+        }
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">

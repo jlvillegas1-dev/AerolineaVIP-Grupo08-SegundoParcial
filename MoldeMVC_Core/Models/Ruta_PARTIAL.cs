@@ -125,6 +125,11 @@ namespace MoldeMVC_Core.Models
 
         [ValidateNever]
         public string EstadoTexto => activa ? "Activa" : "Inactiva";
+
+        public bool OperaEnFecha(DateTime fecha)
+        {
+            return Vuelo.DiaSemana(fecha) == diaSemana;
+        }
     }
 
     public class FrecuenciaRutaMetadata

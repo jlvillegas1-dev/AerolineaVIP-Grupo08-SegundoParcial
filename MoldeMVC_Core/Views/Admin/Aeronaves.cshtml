@@ -100,36 +100,7 @@
 
             @if (vista == "estado")
             {
-                <form asp-controller="Admin" asp-action="ActualizarAeronave" asp-route-id="@seleccionada._id" method="post" onsubmit="return validarAeronave()">
-                    <div class="mb-3">
-                        <label for="matricula" class="form-label">Matrícula / identificador <span class="obligatorio">*</span></label>
-                        <input id="matricula" name="matricula" class="form-control" maxlength="15" value="@seleccionada.matricula" aria-describedby="errorMatricula" />
-                        <div id="errorMatricula" class="text-danger small" role="alert"></div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="modelo" class="form-label">Modelo</label>
-                        <input id="modelo" class="form-control" value="@seleccionada.modelo.fabricante @seleccionada.modelo.nombre" readonly />
-                    </div>
-                    <div class="mb-3">
-                        <label for="capacidad" class="form-label">Capacidad</label>
-                        <input id="capacidad" class="form-control" value="@seleccionada.modelo.capacidadAsientos" readonly />
-                        <div class="form-text">Viene del modelo: máximo 7 asientos.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="estadoOperativo" class="form-label">Estado operativo <span class="obligatorio">*</span></label>
-                        <select id="estadoOperativo" name="estado" class="form-select" onchange="revisarEstado()" data-proximos="@asignacionesSeleccionada.Count">
-                            @foreach (var estado in estados)
-                            {
-                                <option value="@estado.codigo">@(estado.codigo == "DISPONIBLE" ? "Disponible" : "No disponible")</option>
-                            }
-                        </select>
-                    </div>
-                    <div id="mensajeAeronave" class="alert d-none" role="alert"></div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-dorado">Guardar</button>
-                        <a asp-controller="Admin" asp-action="Aeronaves" class="btn btn-outline-secondary">Cancelar</a>
-                    </div>
-                </form>
+                <partial name="_FormularioAeronave" model="seleccionada" />
             }
             else if (vista == "asignaciones")
             {
@@ -200,34 +171,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        var estadoActual = "@(seleccionada == null ? "" : seleccionada.estado)";
-
-        if (document.getElementById("estadoOperativo")) {
-            document.getElementById("estadoOperativo").value = estadoActual;
-        }
-
-        function mensaje(clase, texto) {
-            var elemento = document.getElementById("mensajeAeronave");
-            elemento.className = texto ? "alert " + clase : "alert d-none";
-            elemento.textContent = texto;
-        }
-
-        function revisarEstado() {
-            var selector = document.getElementById("estadoOperativo");
-            var proximos = Number(selector.getAttribute("data-proximos"));
-            if (selector.value === "NO_DISPONIBLE" && proximos > 0) {
-                mensaje("alert-warning", "La aeronave tiene " + proximos + " vuelos asignados próximamente. Revise la programación antes de marcarla como no disponible.");
-            } else {
-                mensaje("", "");
-            }
-        }
-
-        function validarAeronave() {
-            var matricula = document.getElementById("matricula").value.trim().toUpperCase();
-            var error = !matricula ? "La matrícula es obligatoria." : matricula.length > 15 ? "Máximo 15 caracteres." : !/^[A-Z0-9-]+$/.test(matricula) ? "Usa solo letras, números y guiones." : "";
-            document.getElementById("errorMatricula").textContent = error;
-            return error === "";
-        }
-    </script>
+    <script src="~/js/admin-aeronaves.js" asp-append-version="true"></script>
 }

@@ -8,7 +8,6 @@
     var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
     var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
     var mensaje = ViewBag.Mensaje as string;
-    var motivo = ViewBag.Motivo as string ?? "";
     var tramoPorVuelo = new Dictionary<string, int>();
     foreach (var asignacionVuelo in asignaciones)
     {
@@ -18,10 +17,9 @@
         }
     }
     var activas = asignaciones.Where(a => a.estado == "PENDIENTE" || a.estado == "CONFIRMADA").ToList();
-    var yaSalio = asignaciones.Any(a => vuelos.ContainsKey(a.vueloId) && vuelos[a.vueloId].Salida <= DateTime.Now);
-    var conCheckIn = asignaciones.Any(a => a.checkIn != null && a.checkIn.estado == "COMPLETADO");
+    var conCheckIn = asignaciones.Any(a => a.CheckInCompletado);
     var esDueno = ViewBag.EsDueno as bool? ?? false;
-    var cancelable = (Model.estado == "PENDIENTE" || Model.estado == "CONFIRMADA") && !yaSalio && !conCheckIn && esDueno;
+    var cancelable = ViewBag.Cancelable as bool? ?? false;
     var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente de pago" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
     var clasesReserva = new Dictionary<string, string> { { "PENDIENTE", "estado-pendiente" }, { "CONFIRMADA", "estado-exito" }, { "CANCELADA", "estado-error" }, { "EXPIRADA", "estado-neutro" } };
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
@@ -125,13 +123,13 @@
             </div>
             <form id="formCancelacion" asp-controller="Reservacion" asp-action="Cancelar" asp-route-id="@Model._id" method="post">
                 <label for="motivo" class="form-label">Motivo de cancelación <span class="obligatorio">*</span></label>
-                <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="300" placeholder="Describa el motivo (10–300 caracteres)" aria-describedby="ayudaMotivo errorMotivo">@motivo</textarea>
+                <textarea asp-for="motivoCancelacion" id="motivo" class="form-control" rows="3" maxlength="300" placeholder="Describa el motivo (10–300 caracteres)" aria-describedby="ayudaMotivo errorMotivo"></textarea>
                 <div class="d-flex justify-content-between">
-                    <div id="errorMotivo" class="text-danger small" role="alert">@Html.ValidationMessage("motivo")</div>
-                    <div id="ayudaMotivo" class="form-text"><span id="contadorMotivo">@motivo.Length</span>/300</div>
+                    <div class="text-danger small" role="alert"><span id="errorMotivo"></span> <span asp-validation-for="motivoCancelacion"></span></div>
+                    <div id="ayudaMotivo" class="form-text"><span id="contadorMotivo">@((Model.motivoCancelacion ?? "").Length)</span>/300</div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-3">
-                    <button type="button" class="btn btn-outline-danger" onclick="solicitarCancelacion()">Solicitar cancelación</button>
+                    <button type="button" id="btnSolicitarCancelacion" class="btn btn-outline-danger">Solicitar cancelación</button>
                     <a asp-controller="Reservacion" asp-action="MisReservas" class="btn btn-outline-secondary">Regresar</a>
                 </div>
             </form>
@@ -173,7 +171,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal" id="btnCerrarModal">Cancelar</button>
-                    <button type="button" class="btn btn-danger rounded-pill px-4" id="btnConfirmarCancelacion" onclick="confirmarCancelacion()">Confirmar solicitud</button>
+                    <button type="button" class="btn btn-danger rounded-pill px-4" id="btnConfirmarCancelacion">Confirmar solicitud</button>
                 </div>
             </div>
         </div>
@@ -181,31 +179,5 @@
 }
 
 @section Scripts {
-    <script>
-        var motivo = document.getElementById("motivo");
-
-        if (motivo) {
-            motivo.addEventListener("input", function () {
-                document.getElementById("contadorMotivo").textContent = motivo.value.length;
-            });
-        }
-
-        function solicitarCancelacion() {
-            var largo = motivo.value.trim().length;
-            var error = largo < 10 || largo > 300 ? "El motivo debe tener entre 10 y 300 caracteres." : "";
-            document.getElementById("errorMotivo").textContent = error;
-            motivo.classList.toggle("is-invalid", error !== "");
-            if (!error) {
-                bootstrap.Modal.getOrCreateInstance(document.getElementById("modalCancelacion")).show();
-            }
-        }
-
-        function confirmarCancelacion() {
-            var boton = document.getElementById("btnConfirmarCancelacion");
-            boton.disabled = true;
-            document.getElementById("btnCerrarModal").disabled = true;
-            boton.textContent = "Procesando solicitud…";
-            document.getElementById("formCancelacion").submit();
-        }
-    </script>
+    <script src="~/js/gestionar-reserva.js" asp-append-version="true"></script>
 }

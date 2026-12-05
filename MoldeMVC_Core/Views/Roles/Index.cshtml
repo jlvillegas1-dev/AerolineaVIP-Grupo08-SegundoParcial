@@ -44,17 +44,6 @@
                                 @item.Name
                             </td>
                             <td class="text-center">
-                                @* <div class="d-inline-flex gap-2"> *@
-                                    @* <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm rounded-pill px-3"> *@
-                                        @* Editar *@
-                                    @* </a> *@
-                                    @* <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro de eliminar este rol?');"> *@
-                                        @* @Html.AntiForgeryToken() *@
-                                        @* <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3"> *@
-                                            @* Eliminar *@
-                                        @* </button> *@
-                                    @* </form> *@
-                                @* </div> *@
                                 @if (item.Name == "Superusuario")
                                 {
                                     <span class="badge bg-secondary rounded-pill px-3 py-2">Acceso total</span>
@@ -67,7 +56,7 @@
                                         </a>
                                         @if (!rolesProtegidos.Contains(item.Name, StringComparer.OrdinalIgnoreCase))
                                         {
-                                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro de eliminar este rol?');">
+                                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline form-eliminar-rol">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
                                                     Eliminar
@@ -84,3 +73,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/roles.js" asp-append-version="true"></script>
+}

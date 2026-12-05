@@ -15,11 +15,11 @@
     <p class="lead mb-4">Viajes privados con atención personalizada.</p>
 
     <div class="busqueda-vip mx-auto text-start" style="max-width: 1000px;">
-        <form asp-controller="Busqueda" asp-action="Resultados" method="get" autocomplete="off" onsubmit="return validarBusqueda()">
+        <form id="formBusqueda" asp-controller="Busqueda" asp-action="Resultados" method="get" autocomplete="off" novalidate>
             <div class="row g-3 align-items-end">
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Origen</label>
-                    <select class="form-select" id="origen" name="origen" required onchange="cambiarOrigen()">
+                    <select class="form-select" id="origen" name="origen" required>
                         <option value="">Seleccione</option>
                         @foreach (var aeropuerto in aeropuertos)
                         {
@@ -32,7 +32,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Destino</label>
-                    <select class="form-select" id="destino" name="destino" required onchange="cambiarDestino()">
+                    <select class="form-select" id="destino" name="destino" required>
                         <option value="">Seleccione</option>
                         @foreach (var aeropuerto in aeropuertos)
                         {
@@ -49,10 +49,10 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label fw-semibold">Pasajeros</label>
-                    <input type="number" class="form-control" name="pasajeros" min="1" max="7" value="1" required />
+                    <input type="number" class="form-control" id="pasajeros" name="pasajeros" min="1" max="7" value="1" required />
                 </div>
                 <div class="col-md-2 d-grid">
-                    <button type="submit" class="btn btn-dorado">Buscar vuelos</button>
+                    <button type="submit" id="btnBuscar" class="btn btn-dorado">Buscar vuelos</button>
                 </div>
             </div>
             <p class="text-muted small mt-3 mb-0">Horarios sujetos a la programación establecida y disponibilidad real.</p>
@@ -127,58 +127,5 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
-
-    <script>
-        var calendario = flatpickr("#fecha", {
-            locale: "es",
-            dateFormat: "Y-m-d",
-            altInput: true,
-            altFormat: "D, j M Y",
-            minDate: "today",
-            disableMobile: true,
-            enable: [function () { return false; }]
-        });
-
-        function cambiarOrigen() {
-            var origen = document.getElementById("origen").value;
-            var destino = document.getElementById("destino");
-            var hayDestinos = false;
-            for (var i = 1; i < destino.options.length; i++) {
-                var visible = destino.options[i].getAttribute("data-origen") === origen;
-                destino.options[i].hidden = !visible;
-                destino.options[i].disabled = !visible;
-                hayDestinos = hayDestinos || visible;
-            }
-            destino.selectedIndex = 0;
-            if (origen === "") {
-                destino.options[0].textContent = "Seleccione primero el origen";
-            } else if (hayDestinos) {
-                destino.options[0].textContent = "Seleccione";
-            } else {
-                destino.options[0].textContent = "No hay destinos disponibles desde este origen";
-            }
-            cambiarDestino();
-        }
-
-        function cambiarDestino() {
-            var destino = document.getElementById("destino");
-            var dias = destino.selectedIndex > 0 ? destino.options[destino.selectedIndex].getAttribute("data-dias").split(",") : [];
-            calendario.clear();
-            calendario.set("enable", [function (fecha) { return dias.indexOf(String(fecha.getDay())) !== -1; }]);
-        }
-
-        function validarBusqueda() {
-            if (document.getElementById("origen").value === "") {
-                alert("Selecciona el origen.");
-                return false;
-            }
-            if (document.getElementById("fecha").value === "") {
-                alert("Elige una fecha de salida con vuelos disponibles.");
-                return false;
-            }
-            return true;
-        }
-
-        cambiarOrigen();
-    </script>
+    <script src="~/js/busqueda.js" asp-append-version="true"></script>
 }

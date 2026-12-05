@@ -1,0 +1,43 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Detalle del usuario";
+    var roles = ViewBag.Roles as IList<string> ?? new List<string>();
+    var editable = ViewBag.Editable is bool && (bool)ViewBag.Editable;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4">
+    <h2 class="mb-4 fw-bold">Detalle del usuario</h2>
+
+    <div class="card shadow-sm" style="max-width: 720px; border-radius: 8px;">
+        <div class="card-body p-4 bg-white">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Usuario</dt>
+                <dd class="col-sm-8">@Model.UserName</dd>
+                <dt class="col-sm-4">Correo electrónico</dt>
+                <dd class="col-sm-8">@Model.Email</dd>
+                <dt class="col-sm-4">Cédula</dt>
+                <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+                <dt class="col-sm-4">Roles</dt>
+                <dd class="col-sm-8">@(roles.Any() ? string.Join(", ", roles) : "Sin roles")</dd>
+                <dt class="col-sm-4">Reservas registradas</dt>
+                <dd class="col-sm-8">@ViewBag.Reservas</dd>
+                <dt class="col-sm-4">Bloqueado hasta</dt>
+                <dd class="col-sm-8">@(Model.LockoutEnd == null ? "No está bloqueado" : Model.LockoutEnd.Value.ToString("dd/MM/yyyy HH:mm"))</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        @if (editable)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+            <a asp-action="EditarRoles" asp-route-usuarioId="@Model.Id" class="btn btn-warning">Editar Roles y Permisos</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver a la lista</a>
+    </div>
+</div>

@@ -28,11 +28,11 @@
         <div class="col-lg-8">
             <div class="tarjeta-vip h-100">
                 <h2 class="tarjeta-titulo"><i class="bi bi-search"></i> Criterios de búsqueda</h2>
-                <form id="formBusqueda" asp-controller="Busqueda" asp-action="Resultados" method="get" autocomplete="off" onsubmit="return validarBusqueda()" novalidate>
+                <form id="formBusqueda" asp-controller="Busqueda" asp-action="Resultados" method="get" autocomplete="off" novalidate>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="origen" class="form-label">Origen <span class="obligatorio">*</span></label>
-                            <select id="origen" name="origen" class="form-select" onchange="cambiarOrigen()" aria-describedby="errorOrigen">
+                            <select id="origen" name="origen" class="form-select" aria-describedby="errorOrigen">
                                 <option value="">Seleccione</option>
                                 @foreach (var aeropuerto in aeropuertos)
                                 {
@@ -47,7 +47,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="destino" class="form-label">Destino <span class="obligatorio">*</span></label>
-                            <select id="destino" name="destino" class="form-select" onchange="cambiarDestino()" aria-describedby="errorDestino">
+                            <select id="destino" name="destino" class="form-select" aria-describedby="errorDestino">
                                 <option value="">Seleccione</option>
                                 @foreach (var aeropuerto in aeropuertos)
                                 {
@@ -56,7 +56,7 @@
                                         var nombre = nombres.ContainsKey(destino.Key) ? nombres[destino.Key] : destino.Key;
                                         var escala = aeropuerto.codigoIATA == "UIO" && escalas.ContainsKey(destino.Key) && escalas[destino.Key] != "Vuelo directo" ? ", " + escalas[destino.Key].ToLower() : "";
                                         var texto = "La ruta " + aeropuerto.localidad + "–" + nombre + " opera " + string.Join(", ", destino.Value.Select(d => Vuelo.NombreDia(d).ToLower())) + escala + ".";
-                                        <option value="@destino.Key" data-origen="@aeropuerto.codigoIATA" data-dias="@(string.Join(",", destino.Value.Select(d => d % 7)))" data-texto="@texto">@nombre (@destino.Key)</option>
+                                        <option value="@destino.Key" data-origen="@aeropuerto.codigoIATA" data-dias="@(string.Join(",", destino.Value.Select(d => d % 7)))" data-texto="@texto" selected="@(destino.Key == destinoElegido && aeropuerto.codigoIATA == origenElegido)">@nombre (@destino.Key)</option>
                                     }
                                 }
                             </select>
@@ -64,7 +64,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="fecha" class="form-label">Fecha <span class="obligatorio">*</span></label>
-                            <input type="text" id="fecha" name="fecha" class="form-control" placeholder="Elige un destino" aria-describedby="errorFecha" />
+                            <input type="text" id="fecha" name="fecha" class="form-control" placeholder="Elige un destino" data-fecha="@fechaElegida" aria-describedby="errorFecha" />
                             <div id="errorFecha" class="text-danger small" role="alert"></div>
                         </div>
                         <div class="col-md-6">
@@ -84,7 +84,7 @@
 
                     <div class="d-flex flex-wrap gap-2 mt-4">
                         <button type="submit" id="btnBuscar" class="btn btn-dorado"><i class="bi bi-search"></i> Buscar</button>
-                        <button type="button" class="btn btn-outline-azul" onclick="limpiarFiltros()">Limpiar filtros</button>
+                        <button type="button" id="btnLimpiar" class="btn btn-outline-azul">Limpiar filtros</button>
                     </div>
                 </form>
             </div>
@@ -115,117 +115,5 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
-
-    <script>
-        var calendario = flatpickr("#fecha", {
-            locale: "es",
-            dateFormat: "Y-m-d",
-            altInput: true,
-            altFormat: "D, j M Y",
-            minDate: "today",
-            disableMobile: true,
-            enable: [function () { return false; }]
-        });
-
-        function cambiarOrigen() {
-            var origen = document.getElementById("origen").value;
-            var destino = document.getElementById("destino");
-            var hayDestinos = false;
-            for (var i = 1; i < destino.options.length; i++) {
-                var visible = destino.options[i].getAttribute("data-origen") === origen;
-                destino.options[i].hidden = !visible;
-                destino.options[i].disabled = !visible;
-                hayDestinos = hayDestinos || visible;
-            }
-            destino.selectedIndex = 0;
-            if (origen === "") {
-                destino.options[0].textContent = "Seleccione primero el origen";
-            } else if (hayDestinos) {
-                destino.options[0].textContent = "Seleccione";
-            } else {
-                destino.options[0].textContent = "No hay destinos disponibles desde este origen";
-            }
-            cambiarDestino();
-        }
-
-        function cambiarDestino() {
-            var destino = document.getElementById("destino");
-            var opcion = destino.options[destino.selectedIndex];
-            var dias = destino.selectedIndex > 0 ? opcion.getAttribute("data-dias").split(",") : [];
-            calendario.clear();
-            calendario.set("enable", [function (fecha) { return dias.indexOf(String(fecha.getDay())) !== -1; }]);
-
-            var mensaje = document.getElementById("mensajeBusqueda");
-            if (destino.selectedIndex > 0) {
-                mensaje.textContent = opcion.getAttribute("data-texto") + " Solo puedes elegir esos días en el calendario.";
-                mensaje.classList.remove("d-none");
-            } else {
-                mensaje.classList.add("d-none");
-            }
-        }
-
-        function limpiarFiltros() {
-            document.getElementById("origen").value = "";
-            document.getElementById("pasajeros").value = 1;
-            cambiarOrigen();
-            ["errorOrigen", "errorDestino", "errorFecha", "errorPasajeros"].forEach(function (id) {
-                document.getElementById(id).textContent = "";
-            });
-            document.getElementById("advertenciaBusqueda").classList.add("d-none");
-        }
-
-        function validarBusqueda() {
-            var destino = document.getElementById("destino").value;
-            var fecha = document.getElementById("fecha").value;
-            var pasajeros = Number(document.getElementById("pasajeros").value);
-            var valido = true;
-
-            var origen = document.getElementById("origen").value;
-            document.getElementById("errorOrigen").textContent = origen ? "" : "Seleccione el origen.";
-            document.getElementById("errorDestino").textContent = destino ? "" : "Seleccione el destino.";
-            document.getElementById("errorFecha").textContent = fecha ? "" : "Seleccione una fecha con vuelos.";
-            if (!origen || !destino || !fecha) {
-                valido = false;
-            }
-
-            if (!Number.isInteger(pasajeros) || pasajeros < 1 || pasajeros > 7) {
-                document.getElementById("errorPasajeros").textContent = "La cantidad de pasajeros debe estar entre 1 y 7.";
-                valido = false;
-            } else {
-                document.getElementById("errorPasajeros").textContent = "";
-            }
-
-            document.getElementById("advertenciaBusqueda").classList.toggle("d-none", valido);
-
-            if (valido) {
-                var boton = document.getElementById("btnBuscar");
-                boton.disabled = true;
-                boton.textContent = "Buscando vuelos…";
-            }
-
-            return valido;
-        }
-
-        cambiarOrigen();
-
-        var listaDestinos = document.getElementById("destino");
-        for (var i = 1; i < listaDestinos.options.length; i++) {
-            if (listaDestinos.options[i].value === "@destinoElegido" && listaDestinos.options[i].getAttribute("data-origen") === "@origenElegido") {
-                listaDestinos.selectedIndex = i;
-            }
-        }
-
-        if (listaDestinos.selectedIndex > 0) {
-            cambiarDestino();
-            if ("@fechaElegida") {
-                calendario.setDate("@fechaElegida");
-            }
-        }
-
-        window.addEventListener("pageshow", function () {
-            var boton = document.getElementById("btnBuscar");
-            boton.disabled = false;
-            boton.innerHTML = '<i class="bi bi-search"></i> Buscar';
-        });
-    </script>
+    <script src="~/js/busqueda.js" asp-append-version="true"></script>
 }

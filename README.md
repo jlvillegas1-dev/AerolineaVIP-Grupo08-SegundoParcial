@@ -5,12 +5,12 @@ Sistema web monolítico para la compra, reserva y administración de pasajes de 
 - **Integrantes:** Carlos Andrés Carrasco Novoa · Joselin Liseth Villegas Chicaiza
 - **Asignatura:** Desarrollo Web para Integración de Tecnologías (NRC 36638) · ESPE
 - **Docente:** Ing. Juan Fernando Galarraga Hurtado
-- **Versión entregada:** Primera Entrega — Segundo Parcial · 27 de noviembre de 2026 · Estado: en revisión
+- **Versión entregada:** Segunda Entrega — Segundo Parcial · 5 de diciembre de 2026
 
 ## Tecnologías
 
 - ASP.NET Core 9 MVC con vistas Razor y controladores asíncronos (async/await)
-- Bootstrap 5 y jQuery
+- Bootstrap 5 y jQuery (el JavaScript de cada pantalla está en `wwwroot/js`)
 - ASP.NET Core Identity con Entity Framework Core sobre SQL Server (usuarios, roles y permisos)
 - MongoDB con MongoDB.Driver (datos de la aerolínea)
 - Inicio de sesión con cuentas de Microsoft y Google
@@ -53,7 +53,7 @@ Todos los usuarios usan la contraseña `Aerolinea2026*`.
 | Usuario | Rol | Qué puede hacer |
 |---|---|---|
 | `Superusuario` | Superusuario | Acceso total: roles y permisos, usuarios, vuelos, aeronaves, reportes y todos los módulos |
-| `Administrador` | Administrador | Vuelos e itinerarios (incluye generar vuelos), aeronaves, usuarios, pasajeros y reservas, reportes y el mantenimiento de los 9 módulos |
+| `Administrador` | Administrador | Panel con indicadores, vuelos e itinerarios (incluye generar vuelos), aeronaves, usuarios (crear, editar, eliminar y asignar roles), pasajeros y reservas, reportes y el mantenimiento de los 9 módulos |
 | `Counter` | Counter | Consultar reservas, asistir el check-in, registrar el pago de una reserva pendiente y ver reportes; en los módulos solo tiene el permiso Ver |
 | `Cliente` | Cliente | Buscar vuelos, reservar, pagar, cancelar sus reservas y ver sus boletos y comprobantes |
 | `Pasajero` | Pasajero | Ver los boletos emitidos a su cédula y hacer su check-in |
@@ -68,12 +68,12 @@ En el registro público se elige el rol **Cliente** (compra pasajes) o **Pasajer
    - Quito – Manta: lunes, miércoles y viernes.
    - Quito – Galápagos: domingo, con escala en Guayaquil.
 2. **Resultados y disponibilidad.** Elija un vuelo directo o el itinerario a Galápagos y revise el mapa de asientos.
-3. **Seleccionar asientos.** Inicie sesión como cliente y elija un asiento por pasajero en cada tramo.
+3. **Seleccionar asientos.** Inicie sesión como cliente y elija un asiento por pasajero en cada tramo. Al confirmar, el servidor vuelve a revisar la disponibilidad; si otra reserva tomó el mismo asiento al mismo tiempo, se queda la primera y se pide elegir otro asiento.
 4. **Datos de los pasajeros.** Cédula o pasaporte, nombres, apellidos y datos de contacto.
 5. **Confirmar.** *Confirmar reserva* deja la reserva PENDIENTE durante 60 minutos; si no se paga, expira y los asientos se liberan. *Confirmar y pagar* lleva directamente al pago.
 6. **Pagar.** Complete los datos de la tarjeta (vencimiento MM/AA). Con el pago aprobado, la reserva pasa a CONFIRMADA y se emiten la confirmación y el comprobante de venta.
-7. **Check-in.** Disponible desde 48 horas antes de la salida hasta la hora del vuelo, con el código de reserva (RV + 8 dígitos) y el documento del pasajero.
-8. **Mis boletos y Comprobantes.** Consulta de los boletos con su asiento y de los comprobantes emitidos.
+7. **Check-in.** Disponible desde 48 horas antes de la salida hasta la hora del vuelo, con el código de reserva (RV + 8 dígitos) y el documento del pasajero. Al completarlo se emite el pase de abordar.
+8. **Mis boletos y Comprobantes.** Consulta de los boletos con su asiento, de los comprobantes de compra y de los pases de abordar (comprobantes de check-in).
 
 ## Datos para probar
 
@@ -92,5 +92,5 @@ En el registro público se elige el rol **Cliente** (compra pasajes) o **Pasajer
 | `MoldeMVC_Core/Data/` | Contexto de Identity (SQL Server) con su migración y contexto de MongoDB |
 | `MoldeMVC_Core/Filters/` y `MoldeMVC_Core/Services/` | Filtro `[AutorizarPermiso]` y servicio de permisos |
 | `MoldeMVC_Core/Roles/` | Creación por código de los roles y usuarios iniciales (`RolesUsuarios.cs`) |
-| `MoldeMVC_Core/wwwroot/` | Estilos, scripts y librerías del cliente |
+| `MoldeMVC_Core/wwwroot/` | Estilos (`css/`), scripts de cada pantalla (`js/`) y librerías del cliente (`lib/`) |
 | `database/` | Scripts de SQL Server y MongoDB |

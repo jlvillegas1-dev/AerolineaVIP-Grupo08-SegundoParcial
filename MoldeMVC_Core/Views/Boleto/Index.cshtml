@@ -62,6 +62,7 @@
                                     @if (boleto.checkIn != null && boleto.checkIn.estado == "COMPLETADO")
                                     {
                                         <span class="etiqueta-estado estado-exito">Completado</span>
+                                        <a asp-controller="CheckIn" asp-action="PaseAbordar" asp-route-id="@boleto._id" class="btn btn-sm btn-outline-azul ms-1">Ver pase</a>
                                     }
                                     else if (vuelo.estado == "CANCELADO")
                                     {
@@ -69,7 +70,7 @@
                                     }
                                     else if (reserva != null)
                                     {
-                                        <a asp-controller="CheckIn" asp-action="Index" asp-route-codigo="@reserva.codigoReserva" asp-route-documento="@cedula" class="btn btn-sm btn-outline-azul">Hacer check-in</a>
+                                        <a asp-controller="CheckIn" asp-action="Index" asp-route-codigoReserva="@reserva.codigoReserva" asp-route-numeroDocumento="@cedula" class="btn btn-sm btn-outline-azul">Hacer check-in</a>
                                     }
                                 </td>
                             </tr>

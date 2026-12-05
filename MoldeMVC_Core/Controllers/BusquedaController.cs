@@ -206,7 +206,7 @@ namespace MoldeMVC_Core.Controllers
             foreach (var reserva in pendientes.Where(r => r.Vencida))
             {
                 var reservaId = reserva._id;
-                reserva.estado = "EXPIRADA";
+                reserva.CambiarEstado("EXPIRADA");
                 await _context.Reservas.ReplaceOneAsync(r => r._id == reservaId, reserva);
 
                 var asignaciones = await _context.Asignaciones

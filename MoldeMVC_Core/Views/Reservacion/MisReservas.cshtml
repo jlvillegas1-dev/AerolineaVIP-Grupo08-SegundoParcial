@@ -47,7 +47,7 @@
                 </select>
             </div>
             <div class="col-md-3 d-grid">
-                <button type="button" class="btn btn-dorado" onclick="filtrar()"><i class="bi bi-funnel"></i> Filtrar</button>
+                <button type="button" id="btnFiltrarReservas" class="btn btn-dorado"><i class="bi bi-funnel"></i> Filtrar</button>
             </div>
         </div>
         <div id="errorFechas" class="text-danger small mt-2" role="alert"></div>
@@ -128,29 +128,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        function filtrar() {
-            var desde = document.getElementById("filtroDesde").value;
-            var hasta = document.getElementById("filtroHasta").value;
-            var estado = document.getElementById("filtroEstado").value;
-            var error = document.getElementById("errorFechas");
-
-            if (desde && hasta && hasta < desde) {
-                error.textContent = "La fecha «Hasta» no puede ser anterior a «Desde».";
-                return;
-            }
-            error.textContent = "";
-
-            var visibles = 0;
-            document.querySelectorAll("#tablaReservas tbody tr[data-codigo]").forEach(function (fila) {
-                var fecha = fila.getAttribute("data-fecha");
-                var mostrar = (!desde || fecha >= desde) && (!hasta || fecha <= hasta) && (!estado || fila.getAttribute("data-estado") === estado);
-                fila.classList.toggle("d-none", !mostrar);
-                if (mostrar) {
-                    visibles++;
-                }
-            });
-            document.getElementById("filaVacia").classList.toggle("d-none", visibles > 0);
-        }
-    </script>
+    <script src="~/js/mis-reservas.js" asp-append-version="true"></script>
 }

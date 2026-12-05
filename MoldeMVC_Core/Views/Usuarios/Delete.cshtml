@@ -1,0 +1,49 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Eliminar usuario";
+    var roles = ViewBag.Roles as IList<string> ?? new List<string>();
+    var reservas = ViewBag.Reservas is int ? (int)ViewBag.Reservas : 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/administracion.css" asp-append-version="true" />
+}
+
+<div class="container admin-vip mt-4">
+    <h2 class="mb-4 fw-bold">Eliminar usuario</h2>
+
+    @if (reservas > 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            El usuario tiene @reservas reservas registradas en MongoDB, por eso no se puede eliminar (integridad referencial).
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger" role="alert">¿Está seguro de que desea eliminar este usuario? Esta acción no se puede deshacer.</div>
+    }
+
+    <div class="card shadow-sm" style="max-width: 720px; border-radius: 8px;">
+        <div class="card-body p-4 bg-white">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Usuario</dt>
+                <dd class="col-sm-8">@Model.UserName</dd>
+                <dt class="col-sm-4">Correo electrónico</dt>
+                <dd class="col-sm-8">@Model.Email</dd>
+                <dt class="col-sm-4">Cédula</dt>
+                <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+                <dt class="col-sm-4">Roles</dt>
+                <dd class="col-sm-8">@(roles.Any() ? string.Join(", ", roles) : "Sin roles")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2 mt-3">
+        @if (reservas == 0)
+        {
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver a la lista</a>
+    </form>
+</div>

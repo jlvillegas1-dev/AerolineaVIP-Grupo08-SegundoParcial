@@ -9,6 +9,34 @@ namespace MoldeMVC_Core.Models
     {
         [ValidateNever]
         public int NumeroTramos => tramos.Count;
+
+        // ---------- REGLAS DE NEGOCIO ----------
+        public const int MinutosConexion = 60;
+
+        public const int MaximoTramos = 4;
+
+        public static bool ConexionValida(Vuelo anterior, Vuelo siguiente)
+        {
+            return anterior.ruta.destino.codigoIATA == siguiente.ruta.origen.codigoIATA
+                && siguiente.Salida >= anterior.Llegada.AddMinutes(MinutosConexion);
+        }
+
+        public static bool TramosContinuos(List<Vuelo> vuelosEnOrden)
+        {
+            Vuelo? anterior = null;
+
+            foreach (var vuelo in vuelosEnOrden)
+            {
+                if (anterior != null && !ConexionValida(anterior, vuelo))
+                {
+                    return false;
+                }
+
+                anterior = vuelo;
+            }
+
+            return true;
+        }
     }
 
     public class ItinerarioMetadata

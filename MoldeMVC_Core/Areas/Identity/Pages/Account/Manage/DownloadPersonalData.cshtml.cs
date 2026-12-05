@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -44,24 +43,24 @@ namespace MoldeMVC_Core.Areas.Identity.Pages.Account.Manage
             _logger.LogInformation("User with ID '{UserId}' asked for their personal data.", _userManager.GetUserId(User));
 
             // Only include personal data for download
-            var personalData = new Dictionary<string, string>();
-            var personalDataProps = typeof(IdentityUser).GetProperties().Where(
-                            prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
-            foreach (var p in personalDataProps)
-            {
-                personalData.Add(p.Name, p.GetValue(user)?.ToString() ?? "null");
-            }
+            var texto = new StringBuilder();
+            texto.AppendLine("Datos personales - Aerolínea VIP");
+            texto.AppendLine("Id: " + user.Id);
+            texto.AppendLine("Usuario: " + user.UserName);
+            texto.AppendLine("Correo electrónico: " + user.Email);
+            texto.AppendLine("Correo confirmado: " + (user.EmailConfirmed ? "Sí" : "No"));
+            texto.AppendLine("Cédula: " + user.PhoneNumber);
+            texto.AppendLine("Doble factor activado: " + (user.TwoFactorEnabled ? "Sí" : "No"));
 
             var logins = await _userManager.GetLoginsAsync(user);
             foreach (var l in logins)
             {
-                personalData.Add($"{l.LoginProvider} external login provider key", l.ProviderKey);
+                texto.AppendLine("Inicio de sesión externo (" + l.LoginProvider + "): " + l.ProviderKey);
             }
 
-            personalData.Add($"Authenticator Key", await _userManager.GetAuthenticatorKeyAsync(user));
+            texto.AppendLine("Clave del autenticador: " + await _userManager.GetAuthenticatorKeyAsync(user));
 
-            Response.Headers.TryAdd("Content-Disposition", "attachment; filename=PersonalData.json");
-            return new FileContentResult(JsonSerializer.SerializeToUtf8Bytes(personalData), "application/json");
+            return File(Encoding.UTF8.GetBytes(texto.ToString()), "text/plain", "DatosPersonales.txt");
         }
     }
 }

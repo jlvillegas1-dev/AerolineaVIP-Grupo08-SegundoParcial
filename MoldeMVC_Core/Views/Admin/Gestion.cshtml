@@ -76,7 +76,7 @@
                         </select>
                     </div>
                     <div class="col-md-3 d-flex gap-2">
-                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaUsuarios', 'buscarUsuarios', 'rolUsuarios')">Consultar</button>
+                        <button type="button" class="btn btn-dorado flex-fill btn-consultar" data-tabla="tablaUsuarios" data-buscar="buscarUsuarios" data-filtro="rolUsuarios">Consultar</button>
                     </div>
                 </div>
             </div>
@@ -111,7 +111,7 @@
                                     </td>
                                     <td><span class="etiqueta-estado @(bloqueado ? "estado-error" : "estado-exito")">@(bloqueado ? "Bloqueado" : "Activo")</span></td>
                                     <td class="text-end text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="historial(this)" data-historial="@historial">Revisar historial</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-historial" data-historial="@historial">Revisar historial</button>
                                         @if (User.IsInRole("Superusuario") || User.IsInRole("Administrador"))
                                         {
                                             if (editables.Contains(usuario.Id))
@@ -153,7 +153,7 @@
                         </select>
                     </div>
                     <div class="col-md-3 d-flex gap-2">
-                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaPasajeros', 'buscarPasajeros', 'tipoPasajeros')">Consultar</button>
+                        <button type="button" class="btn btn-dorado flex-fill btn-consultar" data-tabla="tablaPasajeros" data-buscar="buscarPasajeros" data-filtro="tipoPasajeros">Consultar</button>
                         @if (crearPasajeros)
                         {
                             <a asp-controller="Pasajero" asp-action="Create" class="btn btn-outline-azul">Crear</a>
@@ -222,7 +222,7 @@
                         </select>
                     </div>
                     <div class="col-md-3 d-flex gap-2">
-                        <button type="button" class="btn btn-dorado flex-fill" onclick="consultar('tablaReservasAdmin', 'buscarReservas', 'estadoReservas')">Consultar</button>
+                        <button type="button" class="btn btn-dorado flex-fill btn-consultar" data-tabla="tablaReservasAdmin" data-buscar="buscarReservas" data-filtro="estadoReservas">Consultar</button>
                         @if (!soloReservas && crearReservas)
                         {
                             <a asp-controller="Reserva" asp-action="Create" class="btn btn-outline-azul">Crear</a>
@@ -275,27 +275,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        function consultar(idTabla, idBuscar, idFiltro) {
-            var texto = document.getElementById(idBuscar).value.trim().toLowerCase();
-            var filtro = document.getElementById(idFiltro).value;
-            var visibles = 0;
-            document.querySelectorAll("#" + idTabla + " tbody tr[data-texto]").forEach(function (fila) {
-                var mostrar = (!texto || fila.getAttribute("data-texto").toLowerCase().indexOf(texto) !== -1) &&
-                    (!filtro || fila.getAttribute("data-filtro").split(" ").indexOf(filtro) !== -1);
-                fila.classList.toggle("d-none", !mostrar);
-                if (mostrar) {
-                    visibles++;
-                }
-            });
-            document.querySelector("#" + idTabla + " .fila-vacia").classList.toggle("d-none", visibles > 0);
-        }
-
-        function historial(boton) {
-            var fila = boton.closest("tr");
-            var mensaje = document.getElementById("mensajeHistorial");
-            mensaje.textContent = "Historial de " + fila.cells[0].textContent + ": " + boton.getAttribute("data-historial") + ".";
-            mensaje.classList.remove("d-none");
-        }
-    </script>
+    <script src="~/js/admin-gestion.js" asp-append-version="true"></script>
 }
