@@ -378,12 +378,7 @@ namespace MoldeMVC_Core.Controllers
                 .Find(Builders<Compra>.Filter.Empty)
                 .ToListAsync();
 
-            ViewBag.RolesPorUsuario = rolesPorUsuario;
-            ViewBag.Editables = editables;
-            ViewBag.Pasajeros = pasajeros;
-            ViewBag.Reservas = reservas;
-            ViewBag.Asignaciones = asignaciones;
-            ViewBag.Vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
+            var vuelos = await DiccionarioVuelosAsync(asignaciones.Select(a => a.vueloId).Distinct().ToList());
             var comprasPorReserva = new Dictionary<string, Compra>();
 
             foreach (var compra in compras)
@@ -394,7 +389,48 @@ namespace MoldeMVC_Core.Controllers
                 }
             }
 
+            var historial = new Dictionary<string, string>();
+
+            foreach (var usuario in usuarios)
+            {
+                var reservasUsuario = reservas.Where(r => r.usuarioId == usuario.Id).ToList();
+                var pagadas = reservasUsuario.Count(r => comprasPorReserva.ContainsKey(r._id) && comprasPorReserva[r._id].estado == "PAGADA");
+
+                historial[usuario.Id] = reservasUsuario.Any()
+                    ? "Reservas " + string.Join(", ", reservasUsuario.Select(r => r.codigoReserva)) + " · " + pagadas + " compras pagadas"
+                    : "Sin operaciones comerciales";
+            }
+
+            var reservasPorPasajero = new Dictionary<string, int>();
+
+            foreach (var pasajero in pasajeros)
+            {
+                reservasPorPasajero[pasajero._id] = asignaciones
+                    .Where(a => a.pasajeroId == pasajero._id)
+                    .Select(a => a.reservaId)
+                    .Distinct()
+                    .Count();
+            }
+
+            var documentos = new Dictionary<string, string>();
+
+            foreach (var reserva in reservas)
+            {
+                reserva.CalcularDetalle(asignaciones, vuelos);
+                documentos[reserva._id] = string.Join(" ", pasajeros
+                    .Where(p => asignaciones.Any(a => a.reservaId == reserva._id && a.pasajeroId == p._id))
+                    .Select(p => p.numeroDocumento));
+            }
+
+            ViewBag.RolesPorUsuario = rolesPorUsuario;
+            ViewBag.Editables = editables;
+            ViewBag.Pasajeros = pasajeros;
+            ViewBag.Reservas = reservas;
             ViewBag.Compras = comprasPorReserva;
+            ViewBag.Historial = historial;
+            ViewBag.ReservasPorPasajero = reservasPorPasajero;
+            ViewBag.Documentos = documentos;
+            ViewBag.NombresUsuarios = usuarios.ToDictionary(u => u.Id, u => u.UserName ?? u.Id);
             return View(usuarios);
         }
 
@@ -474,6 +510,41 @@ namespace MoldeMVC_Core.Controllers
                 .Find(Builders<Reserva>.Filter.Empty)
                 .ToListAsync();
 
+            var capacidadTotal = 0;
+            var ocupadosTotal = 0;
+
+            foreach (var vuelo in vuelos.Where(v => v.aeronave != null))
+            {
+                capacidadTotal += vuelo.Capacidad ?? 0;
+                ocupadosTotal += vuelo.AsientosOcupados;
+            }
+
+            var estadosReserva = new[] { "CONFIRMADA", "PENDIENTE", "CANCELADA", "EXPIRADA" };
+            var reservasPorEstado = new Dictionary<string, int>();
+            var pasajerosPorEstado = new Dictionary<string, int>();
+            var porcentajePorEstado = new Dictionary<string, double>();
+
+            foreach (var estadoReserva in estadosReserva)
+            {
+                var idsEstado = reservas.Where(r => r.estado == estadoReserva).Select(r => r._id).ToList();
+
+                reservasPorEstado[estadoReserva] = idsEstado.Count;
+                pasajerosPorEstado[estadoReserva] = asignaciones
+                    .Where(a => idsEstado.Contains(a.reservaId))
+                    .Select(a => a.reservaId + a.pasajeroId)
+                    .Distinct()
+                    .Count();
+                porcentajePorEstado[estadoReserva] = reservas.Count == 0 ? 0 : idsEstado.Count * 100.0 / reservas.Count;
+            }
+
+            var pagosEnRango = 0;
+
+            foreach (var compra in compras)
+            {
+                compra.pagos = compra.pagos.Where(p => p.fechaPago >= inicio && p.fechaPago < finDia).ToList();
+                pagosEnRango += compra.pagos.Count;
+            }
+
             ViewBag.Consulta = consulta == "reservas" || consulta == "compras" ? consulta : "ocupacion";
             ViewBag.Desde = fechaDesde.ToString("yyyy-MM-dd");
             ViewBag.Hasta = fechaHasta.ToString("yyyy-MM-dd");
@@ -482,12 +553,15 @@ namespace MoldeMVC_Core.Controllers
             ViewBag.Estado = estado ?? "";
             ViewBag.Rutas = rutas;
             ViewBag.Aeronaves = aeronaves;
-            ViewBag.Reservas = reservas;
             ViewBag.CodigosReserva = todasLasReservas.ToDictionary(r => r._id, r => r.codigoReserva ?? "");
-            ViewBag.Asignaciones = asignaciones;
             ViewBag.Compras = compras;
-            ViewBag.FinDia = finDia;
-            ViewBag.Inicio = inicio;
+            ViewBag.CapacidadTotal = capacidadTotal;
+            ViewBag.OcupadosTotal = ocupadosTotal;
+            ViewBag.PorcentajeOcupacion = capacidadTotal == 0 ? 0 : ocupadosTotal * 100.0 / capacidadTotal;
+            ViewBag.ReservasPorEstado = reservasPorEstado;
+            ViewBag.PasajerosPorEstado = pasajerosPorEstado;
+            ViewBag.PorcentajePorEstado = porcentajePorEstado;
+            ViewBag.PagosEnRango = pagosEnRango;
             ViewBag.Hora = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             return View(vuelos);
         }

@@ -8,16 +8,9 @@
     var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
     var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
     var mensaje = ViewBag.Mensaje as string;
-    var tramoPorVuelo = new Dictionary<string, int>();
-    foreach (var asignacionVuelo in asignaciones)
-    {
-        if (!tramoPorVuelo.ContainsKey(asignacionVuelo.vueloId))
-        {
-            tramoPorVuelo[asignacionVuelo.vueloId] = tramoPorVuelo.Count + 1;
-        }
-    }
-    var activas = asignaciones.Where(a => a.estado == "PENDIENTE" || a.estado == "CONFIRMADA").ToList();
-    var conCheckIn = asignaciones.Any(a => a.CheckInCompletado);
+    var tramoPorVuelo = ViewBag.TramoPorVuelo as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var asientosLiberados = ViewBag.AsientosLiberados as string ?? "";
+    var conCheckIn = ViewBag.ConCheckIn is bool && (bool)ViewBag.ConCheckIn;
     var esDueno = ViewBag.EsDueno as bool? ?? false;
     var cancelable = ViewBag.Cancelable as bool? ?? false;
     var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente de pago" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
@@ -166,7 +159,7 @@
                 <div class="modal-body">
                     <div class="alert alert-warning mb-0" role="alert">
                         <i class="bi bi-exclamation-triangle"></i>
-                        La cancelación liberará los asientos <strong id="asientosLiberados">@(string.Join(", ", activas.Select(a => Asignacion.CodigoAsiento(codigos, a.vueloId, a.numeroAsiento)).Distinct()))</strong>. Esta acción no se puede deshacer.
+                        La cancelación liberará los asientos <strong id="asientosLiberados">@asientosLiberados</strong>. Esta acción no se puede deshacer.
                     </div>
                 </div>
                 <div class="modal-footer">

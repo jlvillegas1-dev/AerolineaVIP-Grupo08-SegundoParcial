@@ -3,24 +3,15 @@
 @{
     ViewData["Title"] = "Pago de la compra";
     var reserva = (MoldeMVC_Core.Models.Reserva)ViewBag.Reserva;
-    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
-    var vuelos = ViewBag.Vuelos as Dictionary<string, MoldeMVC_Core.Models.Vuelo> ?? new Dictionary<string, MoldeMVC_Core.Models.Vuelo>();
-    var codigos = ViewBag.Codigos as Dictionary<string, string> ?? new Dictionary<string, string>();
-    var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
     var compra = ViewBag.Compra as MoldeMVC_Core.Models.Compra;
     var metodos = ViewBag.Metodos as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
     var marcas = ViewBag.Marcas as List<MoldeMVC_Core.Models.Catalogo> ?? new List<MoldeMVC_Core.Models.Catalogo>();
-    var activas = asignaciones.Where(a => a.estado == "PENDIENTE").ToList();
-    var vuelosReserva = activas.Select(a => a.vueloId).Distinct().Where(v => vuelos.ContainsKey(v)).Select(v => vuelos[v]).ToList();
-    decimal total = 0;
-    foreach (var asignacionActiva in activas)
-    {
-        total += asignacionActiva.importeTramo;
-    }
-    var nombres = activas.Select(a => a.pasajeroId).Distinct().Where(p => pasajeros.ContainsKey(p)).Select(p => pasajeros[p].NombreCompleto).ToList();
-    var textoAsientos = string.Join(", ", activas.Select(a => Asignacion.CodigoAsiento(codigos, a.vueloId, a.numeroAsiento)));
+    var vuelosReserva = ViewBag.VuelosReserva as List<MoldeMVC_Core.Models.Vuelo> ?? new List<MoldeMVC_Core.Models.Vuelo>();
+    var total = ViewBag.TotalPagar is decimal ? (decimal)ViewBag.TotalPagar : 0;
+    var nombres = ViewBag.NombresPasajeros as List<string> ?? new List<string>();
+    var textoAsientos = ViewBag.TextoAsientos as string ?? "";
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
-    var horario = vuelosReserva.Any() ? vuelosReserva[0].frecuencia.horaSalida.Substring(0, 5) + " – " + vuelosReserva[vuelosReserva.Count - 1].frecuencia.horaLlegada.Substring(0, 5) + (vuelosReserva.Count > 1 ? " (" + vuelosReserva.Count + " tramos)" : "") : "—";
+    var horario = ViewBag.Horario as string ?? "—";
 }
 
 @section Styles {

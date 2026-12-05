@@ -361,16 +361,47 @@ namespace MoldeMVC_Core.Controllers
                 .ToListAsync();
             var vuelos = listaVuelos.ToDictionary(v => v._id);
 
-            ViewBag.Asignaciones = asignaciones
+            var ordenadas = asignaciones
                 .OrderBy(a => vuelos.ContainsKey(a.vueloId) ? vuelos[a.vueloId].Salida : DateTime.MaxValue)
                 .ThenBy(a => a.numeroAsiento)
                 .ToList();
-            ViewBag.Vuelos = vuelos;
-            ViewBag.Codigos = await CodigosPorVueloAsync(listaVuelos);
-            ViewBag.Pasajeros = await DiccionarioPasajerosAsync(asignaciones.Select(a => a.pasajeroId).Distinct().ToList());
-            ViewBag.Compra = await _context.Compras
+
+            var codigos = await CodigosPorVueloAsync(listaVuelos);
+            var pasajeros = await DiccionarioPasajerosAsync(asignaciones.Select(a => a.pasajeroId).Distinct().ToList());
+            var compra = await _context.Compras
                 .Find(c => c.reservaId == reservaId)
                 .FirstOrDefaultAsync();
+
+            var activas = ordenadas.Where(a => a.estado == "PENDIENTE").ToList();
+            var vigentes = ordenadas.Where(a => a.estado == "PENDIENTE" || a.estado == "CONFIRMADA").ToList();
+            var vuelosReserva = activas
+                .Select(a => a.vueloId)
+                .Distinct()
+                .Where(v => vuelos.ContainsKey(v))
+                .Select(v => vuelos[v])
+                .ToList();
+
+            ViewBag.Asignaciones = ordenadas;
+            ViewBag.Vuelos = vuelos;
+            ViewBag.Codigos = codigos;
+            ViewBag.Pasajeros = pasajeros;
+            ViewBag.Compra = compra;
+            ViewBag.VuelosReserva = vuelosReserva;
+            ViewBag.TotalPagar = Asignacion.Total(activas);
+            ViewBag.NombresPasajeros = activas
+                .Select(a => a.pasajeroId)
+                .Distinct()
+                .Where(p => pasajeros.ContainsKey(p))
+                .Select(p => pasajeros[p].NombreCompleto)
+                .ToList();
+            ViewBag.TextoAsientos = string.Join(", ", activas.Select(a => Asignacion.CodigoAsiento(codigos, a.vueloId, a.numeroAsiento)));
+            ViewBag.Horario = vuelosReserva.Count == 0
+                ? "—"
+                : vuelosReserva[0].frecuencia.horaSalida.Substring(0, 5) + " – " + vuelosReserva[vuelosReserva.Count - 1].frecuencia.horaLlegada.Substring(0, 5) + (vuelosReserva.Count > 1 ? " (" + vuelosReserva.Count + " tramos)" : "");
+            ViewBag.TotalReserva = compra != null && compra.estado == "PAGADA" ? compra.importe : Asignacion.Total(vigentes);
+            ViewBag.TramoPorVuelo = Asignacion.NumerarTramos(ordenadas);
+            ViewBag.Comprobante = compra == null ? null : compra.comprobantes.FirstOrDefault(c => c.estado == "EMITIDO");
+            ViewBag.UltimoPago = compra == null || compra.pagos.Count == 0 ? null : compra.pagos[compra.pagos.Count - 1];
             ViewBag.Metodos = await _context.Catalogos
                 .Find(c => c.tipo == "MetodoPago" && c.activo == true)
                 .ToListAsync();

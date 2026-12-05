@@ -6,7 +6,7 @@
     var pasajeros = (int)ViewBag.Pasajeros;
     var destino = ViewBag.Destino as string ?? "";
     var dias = new[] { "dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb." };
-    var suficientes = !Model.Any(v => !(v.Comercializable && v.AsientosDisponibles >= pasajeros));
+    var suficientes = ViewBag.Suficientes is bool && (bool)ViewBag.Suficientes;
     var tramo = 0;
 }
 

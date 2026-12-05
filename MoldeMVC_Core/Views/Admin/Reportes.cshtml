@@ -2,8 +2,6 @@
 
 @{
     ViewData["Title"] = "Consultas y reportes";
-    var reservas = ViewBag.Reservas as List<MoldeMVC_Core.Models.Reserva> ?? new List<MoldeMVC_Core.Models.Reserva>();
-    var asignaciones = ViewBag.Asignaciones as List<MoldeMVC_Core.Models.Asignacion> ?? new List<MoldeMVC_Core.Models.Asignacion>();
     var compras = ViewBag.Compras as List<MoldeMVC_Core.Models.Compra> ?? new List<MoldeMVC_Core.Models.Compra>();
     var rutas = ViewBag.Rutas as List<MoldeMVC_Core.Models.Ruta> ?? new List<MoldeMVC_Core.Models.Ruta>();
     var aeronaves = ViewBag.Aeronaves as List<MoldeMVC_Core.Models.Aeronave> ?? new List<MoldeMVC_Core.Models.Aeronave>();
@@ -15,16 +13,16 @@
     var aeronaveElegida = ViewBag.Aeronave as string ?? "";
     var estadoElegido = ViewBag.Estado as string ?? "";
     var error = ViewBag.Error as string;
-    var inicio = ViewBag.Inicio is DateTime ? (DateTime)ViewBag.Inicio : DateTime.Today;
-    var finDia = ViewBag.FinDia is DateTime ? (DateTime)ViewBag.FinDia : DateTime.Today.AddDays(1);
     var estadosVuelo = new[] { "PROGRAMADO", "CONFIRMADO", "CANCELADO", "COMPLETADO" };
     var estadosReserva = new[] { "CONFIRMADA", "PENDIENTE", "CANCELADA", "EXPIRADA" };
     var textosReserva = new Dictionary<string, string> { { "PENDIENTE", "Pendiente" }, { "CONFIRMADA", "Confirmada" }, { "CANCELADA", "Cancelada" }, { "EXPIRADA", "Expirada" } };
-    var vuelosConAeronave = Model.Where(v => v.aeronave != null).ToList();
-    var capacidadTotal = vuelosConAeronave.Sum(v => v.Capacidad ?? 0);
-    var ocupadosTotal = vuelosConAeronave.Sum(v => v.AsientosOcupados);
-    var porcentajeOcupacion = capacidadTotal == 0 ? 0 : ocupadosTotal * 100.0 / capacidadTotal;
-    var pagosEnRango = compras.Sum(c => c.pagos.Count(p => p.fechaPago >= inicio && p.fechaPago < finDia));
+    var capacidadTotal = ViewBag.CapacidadTotal is int ? (int)ViewBag.CapacidadTotal : 0;
+    var ocupadosTotal = ViewBag.OcupadosTotal is int ? (int)ViewBag.OcupadosTotal : 0;
+    var porcentajeOcupacion = ViewBag.PorcentajeOcupacion is double ? (double)ViewBag.PorcentajeOcupacion : 0;
+    var pagosEnRango = ViewBag.PagosEnRango is int ? (int)ViewBag.PagosEnRango : 0;
+    var reservasPorEstado = ViewBag.ReservasPorEstado as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var pasajerosPorEstado = ViewBag.PasajerosPorEstado as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var porcentajePorEstado = ViewBag.PorcentajePorEstado as Dictionary<string, double> ?? new Dictionary<string, double>();
 }
 
 @section Styles {
@@ -147,7 +145,7 @@
                                 <td>@capacidad</td>
                                 <td>@vuelo.AsientosOcupados</td>
                                 <td>@(vuelo.AsientosDisponibles ?? 0)</td>
-                                <td>@(capacidad == 0 ? "—" : (vuelo.AsientosOcupados * 100.0 / capacidad).ToString("N0") + " %")</td>
+                                <td>@(capacidad == 0 ? "—" : vuelo.PorcentajeOcupacion.ToString("N0") + " %")</td>
                                 <td>@vuelo.estado</td>
                             </tr>
                         }
@@ -177,13 +175,14 @@
                     <tbody>
                         @foreach (var estado in estadosReserva)
                         {
-                            var reservasEstado = reservas.Where(r => r.estado == estado).Select(r => r._id).ToList();
-                            var pasajerosEstado = asignaciones.Where(a => reservasEstado.Contains(a.reservaId)).Select(a => a.reservaId + a.pasajeroId).Distinct().Count();
+                            var reservasEstado = reservasPorEstado.ContainsKey(estado) ? reservasPorEstado[estado] : 0;
+                            var pasajerosEstado = pasajerosPorEstado.ContainsKey(estado) ? pasajerosPorEstado[estado] : 0;
+                            var porcentajeEstado = porcentajePorEstado.ContainsKey(estado) ? porcentajePorEstado[estado] : 0;
                             <tr>
                                 <td class="fw-semibold">@textosReserva[estado]</td>
-                                <td>@reservasEstado.Count</td>
+                                <td>@reservasEstado</td>
                                 <td>@pasajerosEstado</td>
-                                <td>@(reservas.Count == 0 ? "0 %" : (reservasEstado.Count * 100.0 / reservas.Count).ToString("N0") + " %")</td>
+                                <td>@porcentajeEstado.ToString("N0") %</td>
                             </tr>
                         }
                     </tbody>
@@ -208,7 +207,7 @@
                     <tbody>
                         @foreach (var compra in compras)
                         {
-                            foreach (var pago in compra.pagos.Where(p => p.fechaPago >= inicio && p.fechaPago < finDia))
+                            foreach (var pago in compra.pagos)
                             {
                                 <tr>
                                     <td class="fw-semibold">@(codigosReserva.ContainsKey(compra.reservaId) ? codigosReserva[compra.reservaId] : "—")</td>

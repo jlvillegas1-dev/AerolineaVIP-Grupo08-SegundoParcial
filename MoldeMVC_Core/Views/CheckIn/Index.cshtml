@@ -9,8 +9,8 @@
     var pasajeros = ViewBag.Pasajeros as Dictionary<string, MoldeMVC_Core.Models.Pasajero> ?? new Dictionary<string, MoldeMVC_Core.Models.Pasajero>();
     var elegibilidad = ViewBag.Elegibilidad as Dictionary<string, string> ?? new Dictionary<string, string>();
     var exito = ViewBag.Exito as string;
-    var completados = asignaciones.Count(a => a.CheckInCompletado);
-    var hayElegibles = asignaciones.Any(a => elegibilidad.ContainsKey(a._id) && elegibilidad[a._id] == "elegible");
+    var completados = ViewBag.Completados is int ? (int)ViewBag.Completados : 0;
+    var hayElegibles = ViewBag.HayElegibles is bool && (bool)ViewBag.HayElegibles;
 }
 
 @section Styles {

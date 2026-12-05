@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace MoldeMVC_Core.Models
 {
@@ -9,6 +10,78 @@ namespace MoldeMVC_Core.Models
     {
         [ValidateNever]
         public int NumeroTramos => tramos.Count;
+
+        [BsonIgnore, ValidateNever]
+        public List<Vuelo> VuelosOpcion { get; set; } = new();
+
+        [BsonIgnore, ValidateNever]
+        public int AsientosLibres { get; set; }
+
+        [BsonIgnore, ValidateNever]
+        public string Turno { get; set; } = "";
+
+        [BsonIgnore, ValidateNever]
+        public string EscalasTexto { get; set; } = "";
+
+        [BsonIgnore, ValidateNever]
+        public bool IdaYVuelta { get; set; }
+
+        [BsonIgnore, ValidateNever]
+        public bool Cancelado { get; set; }
+
+        [BsonIgnore, ValidateNever]
+        public bool SinAeronave { get; set; }
+
+        [BsonIgnore, ValidateNever]
+        public bool Vendible { get; set; }
+
+        [BsonIgnore, ValidateNever]
+        public bool Seleccionable { get; set; }
+
+        public void CalcularOpcion(Dictionary<string, Vuelo> vuelos, int pasajeros)
+        {
+            VuelosOpcion = tramos
+                .OrderBy(t => t.orden)
+                .Select(t => vuelos[t.vueloId])
+                .ToList();
+
+            if (VuelosOpcion.Count == 0)
+            {
+                return;
+            }
+
+            AsientosLibres = VuelosOpcion[0].AsientosDisponibles ?? 0;
+
+            foreach (var vuelo in VuelosOpcion)
+            {
+                if ((vuelo.AsientosDisponibles ?? 0) < AsientosLibres)
+                {
+                    AsientosLibres = vuelo.AsientosDisponibles ?? 0;
+                }
+            }
+
+            var hora = TimeSpan.Parse(VuelosOpcion[0].frecuencia.horaSalida).Hours;
+            Turno = hora < 12 ? "manana" : hora < 18 ? "tarde" : "noche";
+
+            IdaYVuelta = Vuelo.EsIdaYVuelta(VuelosOpcion);
+            Cancelado = VuelosOpcion.Any(v => v.estado == "CANCELADO");
+            SinAeronave = VuelosOpcion.Any(v => v.aeronave == null);
+            Vendible = !VuelosOpcion.Any(v => !v.Comercializable);
+            Seleccionable = Vendible && AsientosLibres >= pasajeros;
+
+            if (IdaYVuelta)
+            {
+                EscalasTexto = "Ida y vuelta · " + VuelosOpcion.Count + " tramos";
+            }
+            else if (VuelosOpcion.Count == 1)
+            {
+                EscalasTexto = "Solo ida · Directo";
+            }
+            else
+            {
+                EscalasTexto = "Solo ida · " + (VuelosOpcion.Count - 1) + " escala en " + VuelosOpcion[0].ruta.destino.localidad;
+            }
+        }
 
         // ---------- REGLAS DE NEGOCIO ----------
         public const int MinutosConexion = 60;
